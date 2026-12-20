@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>التسجيل | Zein Joukhadar</title>
+<meta name="description" content="سجّل في تدريبات زين جوخه دار، أو احجز استشارة فردية، أو اطلب تدريباً لمؤسستك.">
+<meta name="theme-color" content="#071B50">
+<meta property="og:type" content="website">
+<meta property="og:title" content="التسجيل | Zein Joukhadar">
+<meta property="og:description" content="سجّل في تدريب، أو احجز استشارة فردية، أو اطلب تدريباً لمؤسستك.">
+<meta property="og:image" content="../assets/img/share.png">
+<link rel="icon" type="image/svg+xml" href="../assets/logo/favicon.svg">
+<link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=block" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/register.css">
+</head>
+<body class="reg">
+<header class="reg__top">
+  <a href="../" class="reg__brand" aria-label="Zein Joukhadar — الموقع الرئيسي"><img src="../assets/logo/logo-horizontal.svg" alt="Zein Joukhadar" width="160" height="50"></a>
+  <a href="../#programs" class="btn btn--sm btn--line">تصفح التدريبات</a>
+</header>
+<main class="reg__main">
+  <div class="reg__intro">
+    <p class="en" dir="ltr">Registration</p>
+    <h1 class="reg__title">التسجيل مع زين جوخه دار</h1>
+    <p class="reg__lead">اختر نوع الطلب واملأ معلوماتك. يصلني طلبك مباشرة، وأتواصل معك لتأكيد التفاصيل والمواعيد وآلية الدفع.</p>
+    <ul class="reg__links" id="regLinks"></ul>
+  </div>
+    <div class="booking">
+      <div class="booking__tabs" role="tablist" aria-label="نوع الطلب">
+        <button role="tab" aria-selected="true" aria-controls="form-training" id="bt-training" data-form="training">تسجيل بتدريب</button>
+        <button role="tab" aria-selected="false" aria-controls="form-consult" id="bt-consult" data-form="consult" tabindex="-1">حجز استشارة</button>
+        <button role="tab" aria-selected="false" aria-controls="form-corporate" id="bt-corporate" data-form="corporate" tabindex="-1">طلب لمؤسسة</button>
+      </div>
+
+      <!-- Training registration -->
+      <form class="form" id="form-training" role="tabpanel" aria-labelledby="bt-training" data-kind="تسجيل بتدريب" novalidate>
+        <div class="form__grid">
+          <label class="f"><span>الاسم الكامل</span><input name="الاسم" required autocomplete="name"></label>
+          <label class="f"><span>العمر <i>اختياري</i></span><input name="العمر" inputmode="numeric"></label>
+          <label class="f"><span>الدولة والمدينة</span><input name="الدولة والمدينة" required></label>
+          <label class="f"><span>رقم واتساب مع رمز الدولة</span><input name="واتساب" type="tel" dir="ltr" required autocomplete="tel" placeholder="+963 …"></label>
+          <label class="f"><span>البريد الإلكتروني</span><input name="البريد" type="email" dir="ltr" required autocomplete="email"></label>
+          <label class="f"><span>الوضع المهني الحالي</span><input name="الوضع المهني" required placeholder="طالب، موظف، فريلانسر…"></label>
+          <label class="f f--wide"><span>التدريب المطلوب</span><select name="التدريب" required data-trainings></select></label>
+          <fieldset class="f"><legend>نمط التدريب</legend>
+            <div class="radios"><label><input type="radio" name="النمط" value="جماعي" checked> جماعي</label><label><input type="radio" name="النمط" value="خاص"> خاص</label></div>
+          </fieldset>
+          <fieldset class="f"><legend>طريقة التدريب</legend>
+            <div class="radios"><label><input type="radio" name="الطريقة" value="أونلاين" checked> أونلاين</label><label><input type="radio" name="الطريقة" value="حضوري"> حضوري</label></div>
+          </fieldset>
+          <label class="f"><span>مستوى الخبرة الحالي</span>
+            <select name="مستوى الخبرة" required><option value="">اختر</option><option>مبتدئ</option><option>متوسط</option><option>متقدم</option></select></label>
+          <label class="f"><span>المواعيد المناسبة</span><input name="المواعيد" required placeholder="مثلاً: مساءً، أيام السبت"></label>
+          <label class="f f--wide"><span>الهدف من التسجيل</span><textarea name="الهدف" rows="2" required></textarea></label>
+          <label class="f f--wide"><span>ملاحظات إضافية <i>اختياري</i></span><textarea name="ملاحظات" rows="2"></textarea></label>
+          <label class="check f--wide"><input type="checkbox" name="الموافقة" required> <span>أوافق على استخدام بياناتي للتواصل بخصوص هذا الطلب فقط.</span></label>
+        </div>
+        <button class="btn btn--blue btn--wide" type="submit">إرسال طلب التسجيل</button>
+        <p class="form__msg" role="status" aria-live="polite"></p>
+      </form>
+
+      <!-- Consultation -->
+      <form class="form" id="form-consult" role="tabpanel" aria-labelledby="bt-consult" data-kind="حجز استشارة" hidden novalidate>
+        <div class="form__grid">
+          <label class="f"><span>الاسم الكامل</span><input name="الاسم" required autocomplete="name"></label>
+          <label class="f"><span>الدولة</span><input name="الدولة" required></label>
+          <label class="f"><span>رقم واتساب</span><input name="واتساب" type="tel" dir="ltr" required autocomplete="tel" placeholder="+963 …"></label>
+          <label class="f"><span>البريد الإلكتروني</span><input name="البريد" type="email" dir="ltr" required autocomplete="email"></label>
+          <label class="f"><span>مجال الاستشارة</span><select name="المجال" required data-areas></select></label>
+          <label class="f"><span>الباقة المطلوبة</span><select name="الباقة" required data-packages></select></label>
+          <label class="f f--wide"><span>الوضع المهني الحالي</span><input name="الوضع المهني" required></label>
+          <label class="f f--wide"><span>المشكلة أو التحدي الرئيسي</span><textarea name="التحدي" rows="2" required></textarea></label>
+          <label class="f"><span>الهدف من الاستشارة</span><input name="الهدف" required></label>
+          <label class="f"><span>الموعد المناسب</span><input name="الموعد" required></label>
+          <label class="check f--wide"><input type="checkbox" name="الموافقة" required> <span>أوافق على استخدام بياناتي للتواصل بخصوص هذا الطلب فقط.</span></label>
+        </div>
+        <button class="btn btn--blue btn--wide" type="submit">إرسال طلب الاستشارة</button>
+        <p class="form__msg" role="status" aria-live="polite"></p>
+      </form>
+
+      <!-- Corporate -->
+      <form class="form" id="form-corporate" role="tabpanel" aria-labelledby="bt-corporate" data-kind="طلب تدريب لمؤسسة" hidden novalidate>
+        <div class="form__grid">
+          <label class="f"><span>اسم المؤسسة</span><input name="المؤسسة" required autocomplete="organization"></label>
+          <label class="f"><span>اسم الشخص المسؤول</span><input name="المسؤول" required autocomplete="name"></label>
+          <label class="f"><span>المسمى الوظيفي</span><input name="المسمى" required></label>
+          <label class="f"><span>البريد الإلكتروني</span><input name="البريد" type="email" dir="ltr" required autocomplete="email"></label>
+          <label class="f"><span>رقم التواصل</span><input name="الهاتف" type="tel" dir="ltr" required autocomplete="tel"></label>
+          <label class="f"><span>الدولة والمدينة</span><input name="الدولة والمدينة" required></label>
+          <label class="f"><span>المجال التدريبي المطلوب</span><select name="المجال" required data-corp></select></label>
+          <label class="f"><span>عدد المشاركين</span><input name="عدد المشاركين" inputmode="numeric" required></label>
+          <label class="f"><span>الفئة المستهدفة</span><input name="الفئة" required></label>
+          <label class="f"><span>عدد الساعات المتوقع</span><input name="الساعات" inputmode="numeric"></label>
+          <label class="f"><span>نمط التدريب</span><select name="النمط" required><option value="">اختر</option><option>حضوري</option><option>أونلاين</option><option>مدمج</option></select></label>
+          <label class="f"><span>الموعد المقترح</span><input name="الموعد" required></label>
+          <label class="f f--wide"><span>الأهداف التدريبية</span><textarea name="الأهداف" rows="2" required></textarea></label>
+          <label class="f"><span>الميزانية المتوقعة <i>اختياري</i></span><input name="الميزانية"></label>
+          <label class="f"><span>ملاحظات إضافية <i>اختياري</i></span><input name="ملاحظات"></label>
+        </div>
+        <button class="btn btn--blue btn--wide" type="submit">طلب عرض سعر</button>
+        <p class="form__msg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+</main>
+<footer class="reg__foot"><span dir="ltr">© 2026 Zein Joukhadar</span> · <a href="../">الموقع الرئيسي</a></footer>
+<!-- Request ready to send by Instagram -->
+<dialog class="sent" id="sent" aria-labelledby="sent-title">
+  <div class="sent__inner">
+    <h3 id="sent-title">طلبك جاهز للإرسال</h3>
+    <p class="sent__state" id="sentCopied" role="status">جارٍ نسخ نص الطلب…</p>
+    <ol class="sent__steps">
+      <li>اضغط «فتح محادثة إنستغرام».</li>
+      <li>الصق النص في خانة الرسالة (ضغطة مطوّلة ثم «لصق»).</li>
+      <li>اضغط إرسال، وسنتواصل معك لتأكيد التفاصيل.</li>
+    </ol>
+    <pre class="sent__text" id="sentText" dir="rtl"></pre>
+    <div class="sent__actions">
+      <a class="btn btn--blue" id="sentGo" href="#" target="_blank" rel="noopener">فتح محادثة إنستغرام</a>
+      <button class="btn btn--ghost" type="button" id="sentCopy">نسخ الطلب</button>
+      <button class="sent__x" type="button" data-close-sent aria-label="إغلاق">×</button>
+    </div>
+  </div>
+</dialog>
+
+
+<script>document.write('<script src="../assets/js/data.js' + (location.protocol === 'file:' ? '' : '?v=' + Date.now()) + '"><\/script>');</script>
+<script src="../assets/js/register.js"></script>
+</body>
+</html>

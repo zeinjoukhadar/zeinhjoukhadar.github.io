@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة التحكم | Zein Joukhadar</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+:root{--blue:#1164FD;--navy:#071B50;--deep:#020A24;--paper:#F3F5FA;--line:rgba(7,27,80,.14);--ink:#071B50;--ink2:#4A5680;--ok:#11713A;--bad:#B42318;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Alexandria",system-ui,Tahoma,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.6}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+.top{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff;display:flex;align-items:center;gap:16px;padding:12px 24px;flex-wrap:wrap}
+.top img{height:36px}
+.top h1{font-size:17px;font-weight:600}
+.top .sp{flex:1}
+.dirty{font-size:13px;background:#FFB020;color:#3A2600;border-radius:999px;padding:3px 12px;display:none}
+.dirty.on{display:inline-block}
+.btn{border:0;border-radius:999px;min-height:44px;padding:0 20px;font-weight:600;cursor:pointer;background:#fff;color:var(--navy);display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:transform .2s,background .2s}
+.btn:active{transform:scale(.96)}
+.btn--blue{background:var(--blue);color:#fff}
+.btn--blue:hover{background:#0B52D6}
+.btn--ghost{background:transparent;border:1.5px solid var(--line)}
+.btn--line{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.35)}
+.btn--danger{background:transparent;color:var(--bad);border:1.5px solid rgba(180,35,24,.35)}
+.btn--sm{min-height:36px;padding:0 14px;font-size:13.5px}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.layout{display:grid;grid-template-columns:240px 1fr;gap:24px;max-width:1400px;margin:0 auto;padding:24px}
+.side{position:sticky;top:84px;align-self:start;display:grid;gap:6px}
+.side button{text-align:right;border:0;background:transparent;border-radius:12px;padding:12px 14px;cursor:pointer;font-weight:500;color:var(--ink2)}
+.side button[aria-selected="true"]{background:var(--navy);color:#fff}
+.panel{display:grid;gap:18px}
+.box{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.box h2{font-size:20px;margin-bottom:4px}
+.box > p.help{color:var(--ink2);font-size:14px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px 16px}
+.f{display:grid;gap:5px;font-size:13.5px;font-weight:500;color:var(--ink2);min-width:0}
+.f.wide{grid-column:1/-1}
+.f input,.f select,.f textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;font-size:15px;color:var(--ink);min-height:44px}
+.f textarea{min-height:90px;resize:vertical}
+.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--blue)}
+.f small{font-weight:400;color:var(--ink2)}
+.row{border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px;background:#FBFCFE}
+.row + .row{margin-top:10px}
+.row__head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row__head b{font-size:16px;flex:1;min-width:180px}
+.tag{font-size:12px;border-radius:999px;padding:2px 10px;background:#E8F0FF;color:#0B4FD1}
+.tag.off{background:#EEE;color:#666}
+.quick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.more{display:none;gap:12px}
+.row.open .more{display:grid}
+.check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.check input{width:18px;height:18px;accent-color:var(--blue)}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.msg{border-radius:12px;padding:14px 16px;font-size:14.5px;display:none}
+.msg.on{display:block}
+.msg.ok{background:#E3F6EA;color:var(--ok)}
+.msg.bad{background:#FDECEA;color:var(--bad)}
+.msg.info{background:#E8F0FF;color:#0B4FD1}
+.steps{margin:0;padding-inline-start:20px;color:var(--ink2);font-size:14px;display:grid;gap:6px}
+code{background:#EEF2FA;border-radius:6px;padding:1px 6px;font-size:13px;direction:ltr;display:inline-block}
+[hidden]{display:none!important}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;padding:14px}
+  .side{position:static;display:flex;overflow-x:auto;gap:6px}
+  .side button{white-space:nowrap}
+  .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .top{padding:10px 14px}
+  .top h1{display:none}
+}
+
+/* ---- dashboard polish ---- */
+body{background:#EEF2F9}
+.top{box-shadow:0 10px 30px -18px rgba(0,0,0,.6)}
+.side{background:#fff;border:1px solid var(--line);border-radius:18px;padding:10px}
+.side button{display:flex;align-items:center;gap:10px;min-height:44px}
+.side button i{font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#EEF2FA;color:var(--blue);font-size:14px;flex:0 0 26px}
+.side button[aria-selected="true"] i{background:rgba(255,255,255,.15);color:#fff}
+.box{border-radius:18px;box-shadow:0 1px 2px rgba(7,27,80,.04)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.kpi b{display:block;font-size:30px;line-height:1.1;color:var(--navy)}
+.kpi span{font-size:13px;color:var(--ink2)}
+.kpi.blue{background:var(--navy);border-color:var(--navy)}.kpi.blue b,.kpi.blue span{color:#fff}
+.links{display:grid;gap:10px}
+.linkrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#FBFCFE}
+.linkrow b{min-width:150px}
+.linkrow code{flex:1;min-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 10px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input,.toolbar select{border:1.5px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;background:#fff}
+.toolbar input{flex:1;min-width:220px}
+.row__head .price{font-size:13px;color:var(--ink2);direction:ltr}
+.icon-btn{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--line);background:#fff;cursor:pointer;font-size:15px;color:var(--ink2)}
+.icon-btn:hover{border-color:var(--blue);color:var(--blue)}
+.row.is-filtered{display:none}
+.draft{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.draft .sp{flex:1}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:50}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.side{padding:6px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="assets/logo/logo-horizontal.svg" alt="Zein Joukhadar">
+  <h1>لوحة التحكم</h1>
+  <span class="dirty" id="dirty">تعديلات غير منشورة</span>
+  <span class="sp"></span>
+  <a class="btn btn--line btn--sm" href="./" target="_blank" rel="noopener">فتح الموقع</a>
+  <button class="btn btn--line btn--sm" id="previewBtn" type="button">معاينة التعديلات</button>
+  <button class="btn btn--blue" id="publishBtn" type="button">نشر التحديث على الموقع</button>
+</header>
+
+<div class="layout">
+  <nav class="side" role="tablist" aria-label="أقسام لوحة التحكم">
+    <button role="tab" data-tab="overview" aria-selected="true"><i>◎</i>نظرة عامة</button>
+    <button role="tab" data-tab="trainings" aria-selected="false"><i>▤</i>التدريبات والأسعار</button>
+    <button role="tab" data-tab="consulting" aria-selected="false"><i>◇</i>الاستشارات والمؤسسات</button>
+    <button role="tab" data-tab="texts" aria-selected="false"><i>✎</i>نصوص الموقع</button>
+    <button role="tab" data-tab="tracks" aria-selected="false"><i>☰</i>المسارات</button>
+    <button role="tab" data-tab="faq" aria-selected="false"><i>?</i>الأسئلة الشائعة</button>
+    <button role="tab" data-tab="extras" aria-selected="false"><i>★</i>الأرقام والآراء</button>
+    <button role="tab" data-tab="contact" aria-selected="false"><i>✆</i>التواصل والاستمارات</button>
+    <button role="tab" data-tab="settings" aria-selected="false"><i>⚙</i>إعدادات النشر</button>
+  </nav>
+  <main class="panel">
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<script>document.write('<script src="assets/js/data.js' + (location.protocol === 'file:' ? '' : '?v=' + Date.now()) + '"><\/script>');</script>
+<script src="assets/js/admin.js"></script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

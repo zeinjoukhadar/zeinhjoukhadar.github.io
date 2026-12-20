@@ -1,0 +1,30 @@
+/* Registration page (register/) — builds on style.css */
+body.reg{min-height:100svh;display:flex;flex-direction:column;background:
+  radial-gradient(60vw 60vw at 90% -10%, rgba(17,100,253,.35), transparent 60%),
+  radial-gradient(50vw 50vw at -10% 110%, rgba(17,100,253,.25), transparent 60%), var(--deep);color:#fff}
+.reg__top{display:flex;align-items:center;justify-content:space-between;gap:16px;width:var(--wrap);margin:0 auto;padding:22px 0}
+.reg__brand img{height:44px;width:auto}
+.btn--line{--bg:transparent;--fg:#fff;border-color:rgba(255,255,255,.35)}
+.reg__main{flex:1;width:var(--wrap);margin:0 auto;display:grid;grid-template-columns:.8fr 1.4fr;gap:clamp(28px,5vw,72px);align-items:start;padding:clamp(20px,4vw,60px) 0 70px}
+.reg__intro{position:sticky;top:30px}
+.reg__title{font-size:clamp(32px,4vw,64px);line-height:1.2;font-weight:800;margin:8px 0 16px}
+.reg__intro .en{color:#7FAAFF}
+.reg__lead{color:rgba(255,255,255,.78);font-size:clamp(16px,1.2vw,20px);max-width:44ch}
+.reg__links{display:grid;gap:10px;margin-top:28px}
+.reg__links a{display:flex;align-items:center;gap:14px;text-decoration:none;padding:12px 16px;border-radius:var(--r-m);border:1px solid rgba(255,255,255,.14);min-height:56px;transition:background .3s,border-color .3s}
+.reg__links a:hover{background:rgba(255,255,255,.06);border-color:rgba(17,100,253,.7)}
+.reg__links svg{width:28px;height:28px;flex:0 0 28px}
+.reg__links b{font-size:15px;display:block}
+.reg__links span{font-size:13px;color:rgba(255,255,255,.65);direction:ltr;display:block;text-align:right}
+.reg__foot{text-align:center;padding:22px;color:rgba(255,255,255,.6);font-size:14px}
+.reg__foot a{color:#fff}
+.reg .booking{box-shadow:0 40px 90px -40px rgba(0,0,0,.7)}
+.reg .booking,.reg .reg__intro{animation:regIn .9s cubic-bezier(.22,1,.36,1) both}
+.reg .booking{animation-delay:.12s}
+@keyframes regIn{from{opacity:0;transform:translateY(30px)}}
+@media (max-width:960px){
+  .reg__main{grid-template-columns:1fr}
+  .reg__intro{position:static}
+  .reg__brand img{height:36px}
+}
+@media (prefers-reduced-motion:reduce){.reg .booking,.reg .reg__intro{animation:none}}
