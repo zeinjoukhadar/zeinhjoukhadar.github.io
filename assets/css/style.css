@@ -63,7 +63,7 @@ ul,ol{margin:0;padding:0;list-style:none}
 .btn[disabled]{opacity:.6;pointer-events:none}
 
 /* ---------- nav ---------- */
-.nav{position:fixed;top:14px;inset-inline:var(--gut);z-index:60;height:var(--nav-h);display:flex;align-items:center;gap:24px;padding:0 14px 0 20px;border-radius:999px;background:rgba(2,10,36,.55);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid var(--line-d);color:#fff;transition:translate .5s var(--ease), background .3s}
+.nav{position:fixed;top:14px;inset-inline:var(--gut);z-index:60;height:var(--nav-h);display:flex;align-items:center;gap:24px;padding:0 14px 0 20px;border-radius:999px;background:rgba(4,14,46,.88);border:1px solid var(--line-d);color:#fff;transition:translate .5s var(--ease), background .3s}
 .nav.is-hidden{translate:0 -140%}
 .nav__brand img{height:40px;width:auto}
 .nav__links{display:flex;gap:4px;margin-inline-start:auto}
@@ -115,8 +115,8 @@ html:not(.js) .intro{display:none}
   radial-gradient(60% 60% at 30% 40%, rgba(17,100,253,.55), transparent 70%),
   radial-gradient(50% 60% at 10% 100%, rgba(59,130,255,.35), transparent 70%),
   linear-gradient(160deg,#0A2A7A 0%, var(--navy) 45%, var(--deep) 100%);color:#fff}
-.hero__curtain::after{content:"";position:absolute;inset:0;opacity:.14;mix-blend-mode:overlay;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.hero__glow{position:absolute;width:60vmin;height:60vmin;left:var(--gx,25%);top:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(17,100,253,.55),transparent 65%);filter:blur(30px);pointer-events:none}
+.hero__curtain::after{content:none;position:absolute;inset:0;opacity:.14;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.hero__glow{position:absolute;width:60vmin;height:60vmin;left:var(--gx,25%);top:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(17,100,253,.42),rgba(17,100,253,.12) 45%,transparent 70%);pointer-events:none}
 .hero__canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;opacity:0;transition:opacity .8s ease}
 .gl-ready .hero__canvas{opacity:1}
 .hero__canvas:active{cursor:grabbing}
@@ -126,7 +126,7 @@ html:not(.js) .intro{display:none}
 .hero__curtain-copy{position:absolute;bottom:34px;left:3%;display:flex;align-items:flex-end;gap:24px;pointer-events:none}
 .hero__name{font-size:clamp(28px,3.3vw,52px);line-height:.95;font-weight:700;letter-spacing:-.02em;text-align:left}
 .hero__est{font-size:11px;letter-spacing:.3em;opacity:.6;padding-bottom:6px}
-.hero__hint{position:absolute;z-index:4;bottom:26px;left:50%;transform:translateX(-50%);font-size:12px;color:#fff;background:rgba(2,10,36,.6);backdrop-filter:blur(8px);border-radius:999px;padding:6px 14px;display:flex;align-items:center;gap:8px;white-space:nowrap;pointer-events:none;transition:opacity .5s}
+.hero__hint{position:absolute;z-index:4;bottom:26px;left:50%;transform:translateX(-50%);font-size:12px;color:#fff;background:rgba(2,10,36,.82);border-radius:999px;padding:6px 14px;display:flex;align-items:center;gap:8px;white-space:nowrap;pointer-events:none;transition:opacity .5s}
 .hero__hint-dot{width:6px;height:6px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 0 rgba(17,100,253,.8);animation:ping 1.8s infinite}
 .hero.is-touched .hero__hint{opacity:0}
 @keyframes ping{70%{box-shadow:0 0 0 10px rgba(17,100,253,0)}100%{box-shadow:0 0 0 0 rgba(17,100,253,0)}}
@@ -265,7 +265,7 @@ html:not(.js) .intro{display:none}
    DIALOG (training details)
    ========================================================= */
 .sheet{border:0;padding:0;margin:auto;width:min(880px,94vw);max-height:90svh;border-radius:var(--r-l);background:#fff;color:var(--ink);box-shadow:0 40px 120px -20px rgba(0,0,0,.5)}
-.sheet::backdrop{background:rgba(2,10,36,.7);backdrop-filter:blur(6px)}
+.sheet::backdrop{background:rgba(2,10,36,.78)}
 .sheet[open]{animation:sheetIn .5s var(--ease)}
 @keyframes sheetIn{from{opacity:0;transform:translateY(30px) scale(.98)}}
 .sheet__inner{position:relative;max-height:90svh;overflow:auto}
@@ -796,7 +796,7 @@ html.js .rv.in{opacity:1;translate:0 0}
 
 /* ---------- request ready to send (Instagram) ---------- */
 .sent{border:0;padding:0;margin:auto;width:min(560px,94vw);max-height:90svh;border-radius:var(--r-l);background:#fff;color:var(--ink);box-shadow:0 40px 120px -20px rgba(0,0,0,.5)}
-.sent::backdrop{background:rgba(2,10,36,.7);backdrop-filter:blur(6px)}
+.sent::backdrop{background:rgba(2,10,36,.78)}
 .sent[open]{animation:sheetIn .45s var(--ease)}
 .sent__inner{position:relative;padding:28px;display:grid;gap:14px;max-height:90svh;overflow:auto}
 .sent h3{font-size:24px;padding-inline-end:40px}
@@ -807,3 +807,22 @@ html.js .rv.in{opacity:1;translate:0 0}
 .sent__actions{display:flex;gap:10px;flex-wrap:wrap}
 .sent__actions .btn{flex:1 1 180px}
 .sent__x{position:absolute;top:16px;left:16px;width:40px;height:40px;border-radius:50%;border:0;background:var(--paper);font-size:24px;line-height:1;cursor:pointer}
+
+/* ---------- locked trainings ---------- */
+.status--locked{background:#FFF1E0;color:#8A4B00;display:inline-flex;align-items:center}
+.card--featured .status--locked{background:rgba(255,255,255,.16);color:#FFD9A8}
+.card--locked .price{opacity:.55}
+.sheet__cta .btn[disabled]{opacity:1;background:#F3F4F7;color:#6B7280;border-color:transparent}
+
+/* Syrian pound prices are longer: keep them on one line */
+.price{white-space:nowrap}
+.price--syp{font-size:clamp(20px,1.5vw,28px)!important}
+.sheet__facts b{white-space:nowrap;font-size:clamp(17px,1.6vw,22px)}
+.pkg__price{white-space:nowrap}
+
+/* ---------- smooth pop-ups: short transform-only entrance ---------- */
+@keyframes sheetIn{from{opacity:0;transform:translateY(24px)}}
+.sheet[open],.sent[open]{animation-duration:.32s}
+.sheet,.sent{overscroll-behavior:contain}
+/* the 3D canvas never captures scrolling on touch screens */
+@media (hover:none){.hero__canvas{touch-action:pan-y}}

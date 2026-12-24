@@ -23,6 +23,8 @@
     done: ["انتهى التدريب", "Completed"],
     request: ["متاح حسب الطلب", "Available on Request"]
   };
+  const Z = window.ZJP;
+  const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px;vertical-align:-2px;margin-inline-end:4px;fill:none;stroke:currentColor;stroke-width:2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   const sessionsTxt = (n) => (n === 1 ? "جلسة واحدة" : n === 2 ? "جلستان" : `${n} جلسات`);
   const hoursTxt = (n) => (n <= 10 ? `${n} ساعات` : `${n} ساعة`);
   const fmtDate = (d) => { try { return new Date(d).toLocaleDateString("ar-SY-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }); } catch { return d; } };
@@ -67,14 +69,14 @@
     const tr = trackById[t.track];
     const st = STATUS[t.status] || STATUS.soon;
     return `
-    <article class="card${t.featured ? " card--featured" : ""}" data-track="${t.track}" data-id="${t.id}" data-spot tabindex="0" role="button" aria-label="تفاصيل ${esc(t.ar)}">
-      <div class="card__top"><span class="card__track">${esc(tr.ar)}</span><span class="status status--${t.status}">${st[0]}</span></div>
+    <article class="card${t.featured ? " card--featured" : ""}${t.locked ? " card--locked" : ""}" data-track="${t.track}" data-id="${t.id}" data-spot tabindex="0" role="button" aria-label="تفاصيل ${esc(t.ar)}">
+      <div class="card__top"><span class="card__track">${esc(tr.ar)}</span>${t.locked ? `<span class="status status--locked">${LOCK}التسجيل مغلق</span>` : `<span class="status status--${t.status}">${st[0]}</span>`}</div>
       <h3 class="card__title">${esc(t.ar)}</h3>
       <p class="card__en">${esc(t.en)}</p>
       <p class="card__about">${esc(t.about)}</p>
       <div class="card__meta"><span>${ICON.clock}${hoursTxt(t.hours)}</span><span>${ICON.stack}${sessionsTxt(t.sessions)}</span>${t.date ? `<span>${fmtDate(t.date)}</span>` : ""}</div>
       <div class="card__bottom">
-        <span class="price"><span data-price-of="${t.id}">$${t[state.price]}</span><small>${state.price === "group" ? "/ مقعد" : "خاص"}</small></span>
+        <span class="price${Z.isSyp() ? " price--syp" : ""}"><span data-price-of="${t.id}">${Z.fmt(t, state.price)}</span><small>${state.price === "group" ? "/ مقعد" : "خاص"}</small></span>
         <span class="card__more">التفاصيل</span>
       </div>
     </article>`;
@@ -85,8 +87,9 @@
     let list = visible.filter((t) => (state.track === "all" || t.track === state.track) &&
       (!q || [t.ar, t.en, t.about, ...(t.topics || [])].join(" ").toLowerCase().includes(q)));
     const k = state.price;
-    if (state.sort === "price-asc") list.sort((a, b) => a[k] - b[k]);
-    if (state.sort === "price-desc") list.sort((a, b) => b[k] - a[k]);
+    const pv = (t) => Z.value(t, k).n;
+    if (state.sort === "price-asc") list.sort((a, b) => pv(a) - pv(b));
+    if (state.sort === "price-desc") list.sort((a, b) => pv(b) - pv(a));
     if (state.sort === "hours-asc") list.sort((a, b) => a.hours - b.hours);
     if (state.sort === "hours-desc") list.sort((a, b) => b.hours - a.hours);
     return list;
@@ -104,12 +107,13 @@
     } else {
       cardsEl.hidden = true; tableEl.hidden = false;
       tableEl.innerHTML = `<table><thead><tr><th>التدريب</th><th>المسار</th><th>الساعات</th><th>جماعي للفرد</th><th>خاص</th></tr></thead><tbody>${
-        list.map((t) => `<tr data-id="${t.id}" tabindex="0"><td><b>${esc(t.ar)}</b></td><td>${esc(trackById[t.track].ar)}</td><td class="n">${t.hours}</td><td class="n">$${t.group}</td><td class="n">$${t.private}</td></tr>`).join("")
+        list.map((t) => `<tr data-id="${t.id}" tabindex="0"><td><b>${esc(t.ar)}</b></td><td>${esc(trackById[t.track].ar)}</td><td class="n">${t.hours}</td><td class="n">${Z.fmt(t, "group")}</td><td class="n">${Z.fmt(t, "private")}${t.locked ? ` <span class="status status--locked">${LOCK}مغلق</span>` : ""}</td></tr>`).join("")
       }</tbody></table>`;
       if (animate && hasGsap && !reduce) gsap.from($$("tbody tr", tableEl), { x: -20, opacity: 0, duration: .4, stagger: .025, ease: "power2.out", clearProps: "all" });
     }
   }
   renderCatalog(false);
+  { const n = $(".programs .note"); if (n) n.textContent = Z.note(); }
 
   function setTrack(id) {
     state.track = id;
@@ -126,8 +130,8 @@
     if (state.sort.startsWith("price") || state.view === "table" || !hasGsap || reduce) return renderCatalog(false);
     // count the price numbers instead of re-rendering
     $$("[data-price-of]").forEach((el) => {
-      const t = visible.find((x) => x.id === el.dataset.priceOf); const o = { v: t[from] };
-      gsap.to(o, { v: t[state.price], duration: .7, ease: "power2.out", onUpdate: () => (el.textContent = "$" + Math.round(o.v)) });
+      const t = visible.find((x) => x.id === el.dataset.priceOf); const a = Z.value(t, from), b = Z.value(t, state.price); const o = { v: a.n };
+      gsap.to(o, { v: b.n, duration: .7, ease: "power2.out", onUpdate: () => (el.textContent = Z.num(o.v, b.unit)), onComplete: () => (el.textContent = Z.num(b.n, b.unit)) });
       el.nextElementSibling.textContent = state.price === "group" ? "/ مقعد" : "خاص";
     });
   }));
@@ -147,12 +151,20 @@
     if ((e.key === "Enter" || e.key === " ") && e.target.matches(".card[data-id], tr[data-id]")) { e.preventDefault(); openSheet(e.target.dataset.id); }
   });
 
+  /* pop-ups: while one is open the 3D logo pauses and the page behind stops scrolling */
+  $$("dialog").forEach((d) => {
+    new MutationObserver(() => { ZJ.modal = $$("dialog").some((x) => x.open); })
+      .observe(d, { attributes: true, attributeFilter: ["open"] });
+  });
+
   /* ---------------- SHEET (details dialog) ---------------- */
   const sheet = $("#sheet"), sheetBody = $("#sheetBody");
   function openSheet(id) {
     const t = visible.find((x) => x.id === id); if (!t) return;
     const tr = trackById[t.track]; const st = STATUS[t.status] || STATUS.soon;
-    const groupBtn = t.status === "full" || t.status === "done"
+    const groupBtn = t.locked
+      ? `<button class="btn btn--ghost" type="button" disabled>${LOCK}التسجيل مغلق حالياً</button>`
+      : t.status === "full" || t.status === "done"
       ? `<button class="btn btn--ghost" type="button" disabled>${st[0]}</button>`
       : `<a class="btn btn--blue" href="#contact" data-book="training" data-training="${t.id}" data-mode="جماعي">${t.status === "open" && t.date ? "احجز مقعدك" : "سجّل اهتمامك"}</a>`;
     sheetBody.innerHTML = `
@@ -165,8 +177,8 @@
       <div class="sheet__facts">
         <div><b>${t.hours}</b><span>ساعة تدريبية</span></div>
         <div><b>${t.sessions}</b><span>${t.sessions === 1 ? "جلسة" : "جلسات"}</span></div>
-        <div><b>$${t.group}</b><span>المقعد الجماعي للفرد</span></div>
-        <div><b>$${t.private}</b><span>التدريب الخاص كاملاً</span></div>
+        <div><b>${Z.fmt(t, "group")}</b><span>المقعد الجماعي للفرد</span></div>
+        <div><b>${Z.fmt(t, "private")}</b><span>التدريب الخاص كاملاً</span></div>
       </div>
       <div class="sheet__content">
         <div><h4>نبذة عن التدريب</h4><p>${esc(t.about)}</p></div>
@@ -175,18 +187,18 @@
         <div><h4>المخرجات التدريبية</h4><ul class="sheet__topics">${t.outcomes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
         <div><h4>المتطلبات المسبقة</h4><p>${esc(t.req)}</p></div>
         <div><h4>التفاصيل</h4><p>
-          الحالة: <b>${st[0]}</b> · الموعد: <b>${t.date ? fmtDate(t.date) : "يُحدد لاحقاً"}</b><br>
+          الحالة: <b>${t.locked ? "التسجيل مغلق حالياً" : st[0]}</b> · الموعد: <b>${t.date ? fmtDate(t.date) : "يُحدد لاحقاً"}</b><br>
           النمط: حضوري أو أونلاين · المجموعة: من 15 إلى 20 متدرباً · التدريب الخاص: بالتنسيق مع المدربة<br>
           المتابعة بعد التدريب: عبر واتساب، وفق المدة المحددة للتدريب.</p></div>
       </div>
-      <div class="sheet__cta">${groupBtn}<a class="btn btn--ghost" href="#contact" data-book="training" data-training="${t.id}" data-mode="خاص">اطلب تدريباً خاصاً</a></div>`;
+      <div class="sheet__cta">${groupBtn}${t.locked ? "" : `<a class="btn btn--ghost" href="#contact" data-book="training" data-training="${t.id}" data-mode="خاص">اطلب تدريباً خاصاً</a>`}</div>`;
     if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
   }
   $(".sheet__close").addEventListener("click", () => sheet.close());
   sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
 
   /* ---------------- UPCOMING ---------------- */
-  const up = visible.filter((t) => t.date && ["open", "soon", "full"].includes(t.status)).sort((a, b) => a.date.localeCompare(b.date));
+  const up = visible.filter((t) => !t.locked && t.date && ["open", "soon", "full"].includes(t.status)).sort((a, b) => a.date.localeCompare(b.date));
   const upEl = $("#upcomingList");
   if (up.length) {
     upEl.innerHTML = `<div class="up-grid">${up.map(cardHTML).join("")}</div>`;
@@ -235,7 +247,7 @@
     <article class="pkg${p.featured ? " pkg--featured" : ""}" data-spot>
       <h3 class="pkg__name">${p.id}</h3>
       <p class="pkg__sub">${esc(p.sub)}</p>
-      <p class="pkg__price">$${p.price}</p>
+      <p class="pkg__price">${Z.fmt(p, "price")}</p>
       <span class="pkg__sessions">${esc(p.sessions)}</span>
       <ul>${p.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
       <a class="btn" href="#contact" data-book="consult" data-package="${p.id}">اطلب استشارة</a>
@@ -296,9 +308,9 @@
   /* ---------------- FORMS ---------------- */
   const trainingSelect = $("[data-trainings]");
   trainingSelect.innerHTML = `<option value="">اختر التدريب</option>` + S.tracks.map((t) =>
-    `<optgroup label="${esc(t.ar)}">${visible.filter((x) => x.track === t.id).map((x) => `<option value="${esc(x.ar)}" data-id="${x.id}">${esc(x.ar)}</option>`).join("")}</optgroup>`).join("");
+    `<optgroup label="${esc(t.ar)}">${visible.filter((x) => x.track === t.id).map((x) => `<option value="${esc(x.ar)}" data-id="${x.id}"${x.locked ? " disabled" : ""}>${esc(x.ar)}${x.locked ? " — التسجيل مغلق" : ""}</option>`).join("")}</optgroup>`).join("");
   $("[data-areas]").innerHTML = `<option value="">اختر المجال</option>` + S.consulting.areas.map((a) => `<option>${esc(a)}</option>`).join("");
-  $("[data-packages]").innerHTML = `<option value="">اختر الباقة</option>` + S.consulting.packages.map((p) => `<option value="${p.id}">${p.id} — ${esc(p.sub)} ($${p.price})</option>`).join("");
+  $("[data-packages]").innerHTML = `<option value="">اختر الباقة</option>` + S.consulting.packages.map((p) => `<option value="${p.id}">${p.id} — ${esc(p.sub)} (${Z.fmt(p, "price")})</option>`).join("");
   $("[data-corp]").innerHTML = `<option value="">اختر المجال</option>` + S.corporate.areas.map((a) => `<option>${esc(a)}</option>`).join("");
 
   const bookTabs = $(".booking__tabs");

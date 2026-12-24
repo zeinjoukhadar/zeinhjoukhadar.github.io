@@ -26,9 +26,9 @@
   /* selects */
   const trainingSelect = $("[data-trainings]");
   trainingSelect.innerHTML = `<option value="">اختر التدريب</option>` + (S.tracks || []).map((t) =>
-    `<optgroup label="${esc(t.ar)}">${visible.filter((x) => x.track === t.id).map((x) => `<option value="${esc(x.ar)}" data-id="${x.id}">${esc(x.ar)}</option>`).join("")}</optgroup>`).join("");
+    `<optgroup label="${esc(t.ar)}">${visible.filter((x) => x.track === t.id).map((x) => `<option value="${esc(x.ar)}" data-id="${x.id}"${x.locked ? " disabled" : ""}>${esc(x.ar)}${x.locked ? " — التسجيل مغلق" : ""}</option>`).join("")}</optgroup>`).join("");
   $("[data-areas]").innerHTML = `<option value="">اختر المجال</option>` + ((S.consulting || {}).areas || []).map((a) => `<option>${esc(a)}</option>`).join("");
-  $("[data-packages]").innerHTML = `<option value="">اختر الباقة</option>` + ((S.consulting || {}).packages || []).map((p) => `<option value="${esc(p.id)}">${esc(p.id)} — ${esc(p.sub)} ($${p.price})</option>`).join("");
+  $("[data-packages]").innerHTML = `<option value="">اختر الباقة</option>` + ((S.consulting || {}).packages || []).map((p) => `<option value="${esc(p.id)}">${esc(p.id)} — ${esc(p.sub)} (${window.ZJP.fmt(p, "price")})</option>`).join("");
   $("[data-corp]").innerHTML = `<option value="">اختر المجال</option>` + ((S.corporate || {}).areas || []).map((a) => `<option>${esc(a)}</option>`).join("");
 
   /* tabs */
@@ -49,7 +49,14 @@
   const q = new URLSearchParams(location.search);
   const type = q.get("type");
   if (["training", "consult", "corporate"].includes(type)) select(type);
-  if (q.get("training")) { const t = visible.find((x) => x.id === q.get("training")); if (t) { select("training"); trainingSelect.value = t.ar; } }
+  if (q.get("training")) {
+    const t = visible.find((x) => x.id === q.get("training"));
+    if (t) {
+      select("training");
+      if (t.locked) { const m = $("#form-training .form__msg"); m.className = "form__msg bad"; m.textContent = `التسجيل في «${t.ar}» مغلق حالياً. يمكنك اختيار تدريب آخر أو التواصل عبر واتساب.`; }
+      else trainingSelect.value = t.ar;
+    }
+  }
   if (q.get("mode")) { const r = $(`#form-training input[name="النمط"][value="${CSS.escape(q.get("mode"))}"]`); if (r) r.checked = true; }
   if (q.get("package")) { select("consult"); $("[data-packages]").value = q.get("package"); }
 

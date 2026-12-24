@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=block" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/style.css?v=20261224c">
 <script>document.documentElement.classList.add('js');
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}
 if(!location.hash)window.scrollTo(0,0);
@@ -457,8 +457,9 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script>/* always load the newest prices and texts */document.write('<script src="assets/js/data.js' + (location.protocol === 'file:' ? '' : '?v=' + Date.now()) + '"><\/script>');</script>
 <script>/* admin preview: show unpublished edits from admin.html */try{if(/[?&]preview=1/.test(location.search)){var d=localStorage.getItem('zjDraft');if(d)window.SITE=JSON.parse(d);}}catch(e){}</script>
-<script src="assets/js/logo-data.js"></script>
-<script src="assets/js/app.js"></script>
+<script src="assets/js/logo-data.js?v=20261224c"></script>
+<script src="assets/js/price.js?v=20261224c"></script>
+<script src="assets/js/app.js?v=20261224c"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -491,7 +492,7 @@ async function build() {
   if (ZJ.built) return; ZJ.built = true;
 try {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 961 ? 1.5 : 1.75));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 961 ? 1.25 : 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -535,7 +536,7 @@ try {
   spin.add(logo);
 
   // ---- floating particles ----
-  const N = innerWidth < 961 ? 120 : 220, pos = new Float32Array(N * 3), spd = new Float32Array(N);
+  const N = innerWidth < 961 ? 70 : 160, pos = new Float32Array(N * 3), spd = new Float32Array(N);
   for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 16; pos[i * 3 + 1] = (Math.random() - .5) * 9; pos[i * 3 + 2] = (Math.random() - .5) * 6 - 1; spd[i] = .1 + Math.random() * .4; }
   const pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   const dots = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0x8fb6ff, size: .035, transparent: true, opacity: .75, depthWrite: false }));
@@ -573,7 +574,8 @@ try {
 
   function tick() {
     requestAnimationFrame(tick);
-    if (!visible) return;
+    // stop drawing when the hero is off screen, the tab is hidden or a pop-up is open
+    if (!visible || document.hidden || ZJ.modal) { clock.getDelta(); return; }
     const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
 
     if (enterT > 0 && enterT < 1) enterT = Math.min(1, enterT + dt / 1.6);

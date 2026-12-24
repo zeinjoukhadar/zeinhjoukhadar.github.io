@@ -10,6 +10,9 @@
 
   if (!window.SITE) { document.body.innerHTML = "<p style='padding:30px'>تعذّر تحميل ملف البيانات assets/js/data.js.</p>"; return; }
   let S = clone(window.SITE);
+  S.pricing = S.pricing || { currency: "USD", rate: null };
+  const Z = window.ZJP;
+  const CUR = () => (S.pricing.currency === "SYP" ? "ل.س" : "$");
   S.texts = S.texts || {};
   let dirty = false;
 
@@ -64,6 +67,7 @@
     else if (t === "date" || t === "nullable") v = el.value || null;
     else v = el.value;
     set(el.dataset.path, v);
+    if (el.dataset.path === "pricing.currency") { render(); toast(v === "SYP" ? "الأسعار بالليرة السورية" : "الأسعار بالدولار"); return; }
     const row = el.closest(".row"); if (row && el.dataset.path.endsWith(".ar")) { const b = $("b", row); if (b) b.textContent = el.value; }
   });
   document.addEventListener("change", (e) => { if (e.target.matches('input[type="checkbox"][data-path], select[data-path]')) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
@@ -78,7 +82,9 @@
     const tr = S.trainings || [];
     const shown = tr.filter((t) => !t.hidden);
     const open = shown.filter((t) => t.status === "open").length;
-    const prices = shown.map((t) => +t.group).filter((x) => x >= 0);
+    const prices = shown.map((t) => Z.value(t, "group", S).n).filter((x) => x >= 0);
+    const unit = shown.length ? Z.value(shown[0], "group", S).unit : "USD";
+    const locked = shown.filter((t) => t.locked).length;
     const C = S.contact || {};
     let draft = null; try { draft = localStorage.getItem("zjAdminDraft"); } catch {}
     const hasDraft = draft && draft !== JSON.stringify(window.SITE) && !dirty;
@@ -89,9 +95,9 @@
       <button class="btn btn--ghost btn--sm" type="button" id="dropDraft">تجاهلها</button></div></section>` : ""}
     <section class="kpis">
       <div class="kpi blue"><b>${shown.length}</b><span>تدريباً ظاهراً على الموقع</span></div>
-      <div class="kpi"><b>${open}</b><span>التسجيل مفتوح</span></div>
-      <div class="kpi"><b>${tr.length - shown.length}</b><span>تدريب مخفي</span></div>
-      <div class="kpi"><b dir="ltr">$${prices.length ? Math.min(...prices) : 0}–${prices.length ? Math.max(...prices) : 0}</b><span>أسعار المقعد الجماعي</span></div>
+      <div class="kpi"><b>${shown.length - locked}</b><span>مفتوح للتسجيل</span></div>
+      <div class="kpi"><b>${locked}</b><span>تدريب مقفل</span></div>
+      <div class="kpi"><b dir="ltr" style="font-size:22px">${prices.length ? Z.num(Math.min(...prices), unit) + " – " + Z.num(Math.max(...prices), unit) : "-"}</b><span>أسعار المقعد الجماعي</span></div>
     </section>
     <section class="box"><h2>روابط للمشاركة</h2><p class="help">انسخي الرابط وأرسليه للمتدربين أو ضعيه في البايو على إنستغرام.</p>
       <div class="links">
@@ -115,6 +121,17 @@
     <section class="box">
       <h2>التدريبات والأسعار</h2>
       <p class="help">عدّلي الأرقام مباشرة. اكتبي تاريخاً وحالة «التسجيل مفتوح» ليظهر التدريب في قسم «التدريبات القادمة». اضغطي «تعديل النصوص» لتغيير الوصف والمحاور.</p>
+      <div class="row" style="margin-bottom:16px">
+        <div class="row__head"><b>العملة والتسجيل</b></div>
+        <div class="grid">
+          ${field("عملة عرض الأسعار على الموقع", "pricing.currency", { type: "select", options: [["USD", "دولار أمريكي ($)"], ["SYP", "ليرة سورية (ل.س)"]] })}
+          ${S.pricing.currency === "SYP" ? field("سعر الدولار بالليرة (اختياري)", "pricing.rate", { type: "nnumber", ph: "مثال: 13000", help: "يُستخدم لحساب السعر بالليرة لأي تدريب لم يُكتب له سعر بالليرة." }) : ""}
+        </div>
+        <div class="actions">
+          <button class="btn btn--ghost btn--sm" type="button" data-lock-all="1">🔒 قفل التسجيل في كل التدريبات</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-lock-all="0">🔓 فتح التسجيل في كل التدريبات</button>
+        </div>
+      </div>
       <div class="toolbar">
         <input type="search" id="tSearch" placeholder="ابحثي عن تدريب…" value="${esc(tFilter.q)}">
         <select id="tTrack"><option value="">كل المسارات</option>${S.tracks.map((x) => `<option value="${x.id}" ${tFilter.track === x.id ? "selected" : ""}>${esc(x.ar)}</option>`).join("")}</select>
@@ -123,7 +140,8 @@
         <div class="row" data-i="${i}" data-track="${esc(t.track)}" data-name="${esc((t.ar + " " + t.en).toLowerCase())}">
           <div class="row__head">
             <b>${esc(t.ar)}</b>
-            <span class="price">$${t.group} / $${t.private}</span>
+            <span class="price">${Z.fmt(t, "group", S)} / ${Z.fmt(t, "private", S)}</span>
+            <button class="lockbtn ${t.locked ? "is-locked" : ""}" type="button" data-lock="${i}" aria-pressed="${!!t.locked}">${t.locked ? "🔒 التسجيل مقفل" : "🔓 التسجيل مفتوح"}</button>
             <span class="tag ${t.hidden ? "off" : ""}">${t.hidden ? "مخفي" : (S.tracks.find((x) => x.id === t.track) || {}).ar || ""}</span>
             <button class="icon-btn" type="button" title="نسخ رابط التسجيل لهذا التدريب" aria-label="نسخ رابط التسجيل" data-copy="${esc(regLink("training=" + encodeURIComponent(t.id)))}">🔗</button>
             <button class="icon-btn" type="button" title="تحريك للأعلى" aria-label="تحريك للأعلى" data-move="${i}" data-dir="-1" ${i === 0 ? "disabled" : ""}>↑</button>
@@ -133,8 +151,11 @@
             <button class="btn btn--danger btn--sm" type="button" data-del-training="${i}">حذف</button>
           </div>
           <div class="quick">
-            ${field("سعر المقعد الجماعي ($)", `trainings.${i}.group`, { type: "number" })}
-            ${field("سعر التدريب الخاص ($)", `trainings.${i}.private`, { type: "number" })}
+            ${S.pricing.currency === "SYP"
+              ? field("سعر المقعد الجماعي (ل.س)", `trainings.${i}.groupSyp`, { type: "nnumber", ph: +S.pricing.rate > 0 ? Z.fmt({ group: t.group }, "group", S) : "اكتبي السعر" }) +
+                field("سعر التدريب الخاص (ل.س)", `trainings.${i}.privateSyp`, { type: "nnumber", ph: +S.pricing.rate > 0 ? Z.fmt({ private: t.private }, "private", S) : "اكتبي السعر" })
+              : field("سعر المقعد الجماعي ($)", `trainings.${i}.group`, { type: "number" }) +
+                field("سعر التدريب الخاص ($)", `trainings.${i}.private`, { type: "number" })}
             ${field("عدد الساعات", `trainings.${i}.hours`, { type: "number" })}
             ${field("عدد الجلسات", `trainings.${i}.sessions`, { type: "number" })}
             ${field("الحالة", `trainings.${i}.status`, { type: "select", options: STATUS })}
@@ -164,7 +185,7 @@
           <div class="grid">
             ${field("اسم الباقة", `consulting.packages.${i}.id`, { ltr: true })}
             ${field("الوصف القصير", `consulting.packages.${i}.sub`)}
-            ${field("السعر ($)", `consulting.packages.${i}.price`, { type: "number" })}
+            ${S.pricing.currency === "SYP" ? field("السعر (ل.س)", `consulting.packages.${i}.priceSyp`, { type: "nnumber", ph: "اكتبي السعر بالليرة" }) : field("السعر ($)", `consulting.packages.${i}.price`, { type: "number" })}
             ${field("الجلسات والمدة", `consulting.packages.${i}.sessions`)}
             ${field("بنود الباقة", `consulting.packages.${i}.items`, { type: "lines", wide: true })}
             ${field("إبراز الباقة باللون الأزرق", `consulting.packages.${i}.featured`, { type: "check" })}
@@ -319,6 +340,10 @@
     const dts = t.closest("[data-del-tst]"); if (dts) { S.testimonials.splice(+dts.dataset.delTst, 1); markDirty(); render(); }
 
     const cp = t.closest("[data-copy]"); if (cp) copy(cp.dataset.copy);
+    const lk = t.closest("[data-lock]");
+    if (lk) { const tr = S.trainings[+lk.dataset.lock]; tr.locked = !tr.locked; markDirty(); render(); toast(tr.locked ? `أُقفل التسجيل في «${tr.ar}»` : `فُتح التسجيل في «${tr.ar}»`); }
+    const la = t.closest("[data-lock-all]");
+    if (la) { const v = la.dataset.lockAll === "1"; S.trainings.forEach((x) => (x.locked = v)); markDirty(); render(); toast(v ? "أُقفل التسجيل في كل التدريبات" : "فُتح التسجيل في كل التدريبات"); }
     const mv = t.closest("[data-move]");
     if (mv) { const i = +mv.dataset.move, j = i + +mv.dataset.dir; [S.trainings[i], S.trainings[j]] = [S.trainings[j], S.trainings[i]]; markDirty(); render(); }
     const dp = t.closest("[data-dup]");
