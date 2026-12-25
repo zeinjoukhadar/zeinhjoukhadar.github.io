@@ -18,7 +18,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=block" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261225b">
+<link rel="stylesheet" href="assets/css/style.css?v=20261225d">
+<script>/* language: ?lang=en or the visitor's last choice */(function(){var q=null;try{q=new URLSearchParams(location.search).get('lang')}catch(e){}var l=q;if(!l){try{l=localStorage.getItem('zjLang')}catch(e){}}if(q){try{localStorage.setItem('zjLang',q)}catch(e){}}l=l==='en'?'en':'ar';window.ZJ_LANG=l;if(l==='en'){var d=document.documentElement;d.lang='en';d.dir='ltr';d.classList.add('is-en');}})();</script>
 <script>document.documentElement.classList.add('js');
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}
 if(!location.hash)window.scrollTo(0,0);
@@ -52,6 +53,7 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
     <a href="#about">من أنا</a>
     <a href="#faq">الأسئلة</a>
   </nav>
+  <a class="nav__lang" href="?lang=en" data-lang>EN</a>
   <a class="btn btn--sm btn--blue nav__cta" href="#contact" data-book="training">احجز مقعدك</a>
   <button class="nav__burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="فتح القائمة"><span></span><span></span></button>
 </header>
@@ -65,6 +67,7 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
     <a href="#faq">الأسئلة الشائعة</a>
     <a href="#contact">التواصل</a>
     <a href="register/">صفحة التسجيل</a>
+    <a href="#" data-quiz>أي تدريب يناسبني؟</a>
   </nav>
 </div>
 
@@ -123,6 +126,17 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
       <p class="muted tracks__sub">اختر المسار الأقرب لهدفك، وتصفّح تدريباته.</p>
     </div>
     <div class="tracks__row" id="tracksRow"></div>
+  </div>
+</section>
+
+<!-- ============ QUIZ CTA ============ -->
+<section class="quizcta" aria-labelledby="quiz-h">
+  <div class="wrap quizcta__box">
+    <div class="quizcta__copy">
+      <h2 id="quiz-h" class="h2">أي تدريب يناسبني؟</h2>
+      <p class="lead">خمسة أسئلة سريعة، وتحصل على التدريب الأنسب لوضعك وهدفك.</p>
+    </div>
+    <button class="btn btn--blue magnetic" type="button" data-quiz>ابدأ الاختبار <small class="quizcta__time">دقيقة واحدة</small></button>
   </div>
 </section>
 
@@ -415,7 +429,7 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
     </div>
     <nav aria-label="روابط مختصرة" class="footer__nav">
       <a href="#top">الرئيسية</a><a href="#about">من أنا</a><a href="#programs">التدريبات</a>
-      <a href="#consulting">الاستشارات</a><a href="#corporate">تدريبات المؤسسات</a><a href="#contact">التواصل</a><a href="register/">صفحة التسجيل</a>
+      <a href="#consulting">الاستشارات</a><a href="#corporate">تدريبات المؤسسات</a><a href="#contact">التواصل</a><a href="register/">صفحة التسجيل</a><a href="review/">شاركنا رأيك</a>
     </nav>
     <p class="footer__legal muted small">سياسة الخصوصية والشروط والأحكام وسياسة الإلغاء والاسترداد تُنشر بعد اعتمادها.</p>
   </div>
@@ -445,6 +459,14 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
   </div>
 </dialog>
 
+<!-- Which training suits me? -->
+<dialog class="quiz" id="quiz" aria-labelledby="quiz-title">
+  <div class="quiz__inner">
+    <button class="quiz__x" type="button" data-close-quiz aria-label="إغلاق">×</button>
+    <div id="quizBody"></div>
+  </div>
+</dialog>
+
 <!-- Training details dialog -->
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
   <div class="sheet__inner">
@@ -457,9 +479,11 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script>/* always load the newest prices and texts */document.write('<script src="assets/js/data.js' + (location.protocol === 'file:' ? '' : '?v=' + Date.now()) + '"><\/script>');</script>
 <script>/* admin preview: show unpublished edits from admin.html */try{if(/[?&]preview=1/.test(location.search)){var d=localStorage.getItem('zjDraft');if(d)window.SITE=JSON.parse(d);}}catch(e){}</script>
-<script src="assets/js/logo-data.js?v=20261225b"></script>
-<script src="assets/js/price.js?v=20261225b"></script>
-<script src="assets/js/app.js?v=20261225b"></script>
+<script src="assets/js/logo-data.js?v=20261225d"></script>
+<script src="assets/js/data-en.js?v=20261225d"></script>
+<script src="assets/js/i18n.js?v=20261225d"></script>
+<script src="assets/js/price.js?v=20261225d"></script>
+<script src="assets/js/app.js?v=20261225d"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",

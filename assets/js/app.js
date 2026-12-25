@@ -37,6 +37,34 @@
     mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#1164FD"/><path d="M5 8l7 5 7-5M5 8h14v9H5z" stroke="#fff" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>'
   };
 
+  /* ---------------- training covers (one design family, coloured by track) ---------------- */
+  const EN = !!(window.ZJ_I18N && window.ZJ_I18N.EN);
+  const COVER = {
+    freelance: { a: "#1164FD", b: "#0A2A7A", icon: '<rect x="-30" y="-20" width="60" height="38" rx="5"/><path d="M-40 24h80M-8 -4h16"/>' },
+    tot: { a: "#1446B8", b: "#071B50", icon: '<rect x="-34" y="-26" width="68" height="40" rx="4"/><path d="M0 14v14M-14 28h28M-20 -10l12 10 10-8 18 12"/>' },
+    admin: { a: "#3B82FF", b: "#0B2A80", icon: '<rect x="-24" y="-30" width="48" height="60" rx="6"/><path d="M-10 -34h20v8h-20zM-12 -8h24M-12 4h24M-12 16h14"/>' },
+    career: { a: "#0B8FD4", b: "#071B50", icon: '<rect x="-34" y="-14" width="68" height="42" rx="6"/><path d="M-12 -14v-8a4 4 0 0 1 4-4h16a4 4 0 0 1 4 4v8M-34 6h68"/>' }
+  };
+  const hash = (str) => [...String(str)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  function coverSVG(t) {
+    const c = COVER[t.track] || COVER.freelance, n = hash(t.id), off = 140 + (n % 90), tilt = 8 + (n % 10);
+    const gid = "cg-" + t.id;
+    return `<svg class="cover" viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.a}"/><stop offset="1" stop-color="${c.b}"/></linearGradient></defs>
+      <rect width="400" height="120" fill="url(#${gid})"/>
+      <polygon points="${off},0 400,0 400,120 ${off - 40},120" fill="#fff" opacity=".07"/>
+      <polygon points="${off + 70},0 400,0 400,120 ${off + 30},120" fill="#fff" opacity=".06"/>
+      <circle cx="${60 + (n % 50)}" cy="${100 - (n % 30)}" r="${60 + (n % 30)}" fill="#fff" opacity=".05"/>
+      <g transform="translate(${EN ? 330 : 70} 60) rotate(${EN ? tilt : -tilt})" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity=".92">${c.icon}</g>
+    </svg>`;
+  }
+  const seatsInfo = (t) => {
+    const left = t.seatsLeft, total = +t.seatsTotal || 20;
+    if (t.status !== "open" || left == null || left === "") return null;
+    return { left: Math.max(0, +left), total, full: +left <= 0 };
+  };
+  const isFull = (t) => { const si = seatsInfo(t); return t.status === "full" || (si && si.full); };
+
   /* ---------------- TRACKS ---------------- */
   const tracksRow = $("#tracksRow");
   S.tracks.forEach((t) => {
@@ -70,11 +98,13 @@
     const st = STATUS[t.status] || STATUS.soon;
     return `
     <article class="card${t.featured ? " card--featured" : ""}${t.locked ? " card--locked" : ""}" data-track="${t.track}" data-id="${t.id}" data-spot tabindex="0" role="button" aria-label="تفاصيل ${esc(t.ar)}">
-      <div class="card__top"><span class="card__track">${esc(tr.ar)}</span>${t.locked ? `<span class="status status--locked">${LOCK}التسجيل مغلق</span>` : `<span class="status status--${t.status}">${st[0]}</span>`}</div>
+      <div class="card__cover">${coverSVG(t)}</div>
+      <div class="card__top"><span class="card__track">${esc(tr.ar)}</span>${t.locked ? `<span class="status status--locked">${LOCK}التسجيل مغلق</span>` : isFull(t) ? `<span class="status status--full">اكتمل العدد</span>` : `<span class="status status--${t.status}">${st[0]}</span>`}</div>
       <h3 class="card__title">${esc(t.ar)}</h3>
       <p class="card__en">${esc(t.en)}</p>
       <p class="card__about">${esc(t.about)}</p>
       <div class="card__meta"><span>${ICON.clock}${hoursTxt(t.hours)}</span><span>${ICON.stack}${sessionsTxt(t.sessions)}</span>${t.date ? `<span>${fmtDate(t.date)}</span>` : ""}</div>
+      ${(() => { const si = seatsInfo(t); return si && !si.full && !t.locked ? `<div class="seats${si.left <= 5 ? " seats--low" : ""}"><span>المقاعد المتبقية: ${si.left} من ${si.total}</span><i style="--p:${Math.round((1 - si.left / si.total) * 100)}%"></i></div>` : ""; })()}
       <div class="card__bottom">
         <span class="price${Z.isSyp() ? " price--syp" : ""}"><span data-price-of="${t.id}">${Z.fmt(t, state.price)}</span><small>${state.price === "group" ? "/ مقعد" : "خاص"}</small></span>
         <span class="card__more">التفاصيل</span>
@@ -164,12 +194,13 @@
     const tr = trackById[t.track]; const st = STATUS[t.status] || STATUS.soon;
     const groupBtn = t.locked
       ? `<button class="btn btn--ghost" type="button" disabled>${LOCK}التسجيل مغلق حالياً</button>`
+      : isFull(t) ? `<button class="btn btn--ghost" type="button" disabled>اكتمل العدد في هذا التدريب</button>`
       : t.status === "full" || t.status === "done"
       ? `<button class="btn btn--ghost" type="button" disabled>${st[0]}</button>`
       : `<a class="btn btn--blue" href="#contact" data-book="training" data-training="${t.id}" data-mode="جماعي">${t.status === "open" && t.date ? "احجز مقعدك" : "سجّل اهتمامك"}</a>`;
     sheetBody.innerHTML = `
       <div class="sheet__hero">
-        <img src="assets/logo/mark-white.svg" alt="">
+        <div class="sheet__cover">${coverSVG(t)}</div>
         <span class="card__track">${esc(tr.ar)} · ${esc(tr.en)}</span>
         <h3 id="sheet-title">${esc(t.ar)}</h3>
         <span class="en" dir="ltr">${esc(t.en)}</span>
@@ -180,6 +211,7 @@
         <div><b>${Z.fmt(t, "group")}</b><span>المقعد الجماعي للفرد</span></div>
         <div><b>${Z.fmt(t, "private")}</b><span>التدريب الخاص كاملاً</span></div>
       </div>
+      ${(() => { const si = seatsInfo(t); return si && !t.locked ? `<div class="sheet__seats seats${si.left <= 5 ? " seats--low" : ""}"><span>${si.full ? "اكتمل العدد في هذا التدريب" : `المقاعد المتبقية: ${si.left} من ${si.total}`}</span><i style="--p:${Math.round((1 - si.left / si.total) * 100)}%"></i></div>` : ""; })()}
       <div class="sheet__content">
         <div><h4>نبذة عن التدريب</h4><p>${esc(t.about)}</p></div>
         <div><h4>الفئة المستهدفة</h4><p>${esc(t.audience)}</p></div>
@@ -276,10 +308,79 @@
   /* ---------------- TESTIMONIALS ---------------- */
   if (S.testimonials.length) {
     $("#testimonials").hidden = false;
-    $("#testimonialsRow").innerHTML = S.testimonials.map((t) => `<figure class="tst">
-      ${t.rating ? `<div class="tst__stars" aria-label="${t.rating} من 5">${"★".repeat(t.rating)}</div>` : ""}
-      <blockquote>${esc(t.text)}</blockquote><figcaption><b>${esc(t.name)}</b> · ${esc(t.training)}</figcaption></figure>`).join("");
+    $("#testimonialsRow").innerHTML = S.testimonials.filter((t) => t.text && t.name).map((t) => `<figure class="tst" data-spot>
+      <svg class="tst__q" viewBox="0 0 32 24" aria-hidden="true"><path d="M0 24V14C0 6 4 1 12 0l1 4c-4 1-6 4-6 8h6v12zm19 0V14c0-8 4-13 12-14l1 4c-4 1-6 4-6 8h6v12z"/></svg>
+      ${t.rating ? `<div class="tst__stars" aria-label="${+t.rating} من 5">${"★".repeat(+t.rating)}<span>${"★".repeat(5 - +t.rating)}</span></div>` : ""}
+      <blockquote>${esc(t.text)}</blockquote>
+      <figcaption><span class="tst__av" aria-hidden="true">${esc(String(t.name).trim().charAt(0))}</span><span><b>${esc(t.name)}</b>${t.training ? `<small>${esc(t.training)}</small>` : ""}</span></figcaption></figure>`).join("");
   }
+
+  /* ---------------- QUIZ: which training suits me? ---------------- */
+  const QZ = EN ? {
+    q: [
+      { t: "What describes you best right now?", a: [["University student or recent graduate", { "cv-writing": 3, "job-interviews": 2, linkedin: 2, "freelancing-from-scratch": 1 }], ["Employee", { "professional-communication": 2, "time-management": 2, "admin-assistant": 1, "public-speaking": 1 }], ["Freelancer, or thinking about freelancing", { "freelancing-from-scratch": 2, "freelance-platforms": 2, "service-pricing": 1, "client-acquisition": 1 }], ["Trainer, teacher, or I want to train others", { tot: 3, "activity-design": 2, "public-speaking": 1 }]] },
+      { t: "What's your main goal?", a: [["Land my first job", { "cv-writing": 2, "job-interviews": 3, linkedin: 1 }], ["Start freelancing and get my first client", { "freelancing-from-scratch": 3, "freelance-platforms": 2, "portfolio-building": 1 }], ["Earn more from my freelance work", { "service-pricing": 3, "negotiation": 2, "client-acquisition": 2 }], ["Perform better at work", { "professional-communication": 2, "time-management": 2, "admin-assistant": 2 }], ["Deliver trainings and workshops", { tot: 3, "activity-design": 2, "public-speaking": 1 }]] },
+      { t: "Which skill do you feel you need most?", a: [["Speaking in front of people", { "public-speaking": 3, tot: 1 }], ["Organizing my time", { "time-management": 3 }], ["My CV and interviews", { "cv-writing": 2, "job-interviews": 2 }], ["Pricing and negotiating", { "service-pricing": 2, "negotiation": 2 }], ["Using AI tools", { "ai-for-freelancers": 3 }], ["Marketing myself", { "personal-branding": 3, linkedin: 1, "portfolio-building": 1 }]] },
+      { t: "Your experience in this area?", a: [["Beginner", { "freelancing-from-scratch": 1, "cv-writing": 1, tot: 1, "professional-communication": 1 }], ["Some experience", { "freelance-platforms": 1, "client-acquisition": 1, "public-speaking": 1 }], ["Experienced", { "service-pricing": 1, "negotiation": 1, "activity-design": 1, "personal-branding": 1 }]] },
+      { t: "How would you like to train?", a: [["In a group", { _mode: "جماعي" }], ["Privately, one-to-one", { _mode: "خاص" }]] }
+    ],
+    result: "Your best match", also: "Also a good fit", register: "Register for this training", details: "View details", again: "Retake the quiz", next: "Next", back: "Back", close: "Close"
+  } : {
+    q: [
+      { t: "ما الذي يصف وضعك الآن؟", a: [["طالب جامعي أو خريج حديث", { "cv-writing": 3, "job-interviews": 2, linkedin: 2, "freelancing-from-scratch": 1 }], ["موظف", { "professional-communication": 2, "time-management": 2, "admin-assistant": 1, "public-speaking": 1 }], ["فريلانسر أو أفكر بالعمل الحر", { "freelancing-from-scratch": 2, "freelance-platforms": 2, "service-pricing": 1, "client-acquisition": 1 }], ["مدرب أو معلم، أو أريد أن أدرّب", { tot: 3, "activity-design": 2, "public-speaking": 1 }]] },
+      { t: "ما هدفك الأهم الآن؟", a: [["الحصول على أول وظيفة", { "cv-writing": 2, "job-interviews": 3, linkedin: 1 }], ["بدء العمل الحر والحصول على أول عميل", { "freelancing-from-scratch": 3, "freelance-platforms": 2, "portfolio-building": 1 }], ["زيادة دخلي من العمل الحر", { "service-pricing": 3, "negotiation": 2, "client-acquisition": 2 }], ["تطوير أدائي في العمل", { "professional-communication": 2, "time-management": 2, "admin-assistant": 2 }], ["تقديم تدريبات وورشات", { tot: 3, "activity-design": 2, "public-speaking": 1 }]] },
+      { t: "ما المهارة التي تحتاجها أكثر؟", a: [["التحدث أمام الناس", { "public-speaking": 3, tot: 1 }], ["تنظيم وقتي", { "time-management": 3 }], ["السيرة الذاتية والمقابلات", { "cv-writing": 2, "job-interviews": 2 }], ["التسعير والتفاوض", { "service-pricing": 2, "negotiation": 2 }], ["استخدام أدوات الذكاء الاصطناعي", { "ai-for-freelancers": 3 }], ["التسويق لنفسي", { "personal-branding": 3, linkedin: 1, "portfolio-building": 1 }]] },
+      { t: "ما مستوى خبرتك في هذا المجال؟", a: [["مبتدئ", { "freelancing-from-scratch": 1, "cv-writing": 1, tot: 1, "professional-communication": 1 }], ["لدي بعض الخبرة", { "freelance-platforms": 1, "client-acquisition": 1, "public-speaking": 1 }], ["لدي خبرة جيدة", { "service-pricing": 1, "negotiation": 1, "activity-design": 1, "personal-branding": 1 }]] },
+      { t: "كيف تفضّل أن تتدرب؟", a: [["ضمن مجموعة", { _mode: "جماعي" }], ["تدريب خاص فردي", { _mode: "خاص" }]] }
+    ],
+    result: "التدريب الأنسب لك", also: "يناسبك أيضاً", register: "سجّل في هذا التدريب", details: "عرض التفاصيل", again: "أعد الاختبار", next: "التالي", back: "رجوع", close: "إغلاق"
+  };
+  const quiz = $("#quiz"), quizBody = $("#quizBody");
+  let qi = 0, picks = [];
+  function quizStep() {
+    const q = QZ.q[qi];
+    quizBody.innerHTML = `
+      <div class="quiz__bar"><i style="width:${(qi / QZ.q.length) * 100}%"></i></div>
+      <p class="quiz__count" data-no-tr>${EN ? `Question ${qi + 1} of ${QZ.q.length}` : `السؤال ${qi + 1} من ${QZ.q.length}`}</p>
+      <h3 class="quiz__q" id="quiz-title" data-no-tr>${esc(q.t)}</h3>
+      <div class="quiz__opts" data-no-tr>${q.a.map(([label], i) => `<button type="button" class="quiz__opt${picks[qi] === i ? " is-on" : ""}" data-pick="${i}">${esc(label)}</button>`).join("")}</div>
+      <div class="quiz__nav" data-no-tr>${qi ? `<button type="button" class="btn btn--ghost btn--sm" data-qback>${QZ.back}</button>` : "<span></span>"}</div>`;
+    const first = $(".quiz__opt", quizBody); if (first) first.focus({ preventScroll: true });
+  }
+  function quizResult() {
+    const score = {}; let mode = "جماعي";
+    picks.forEach((pi, i) => { const w = QZ.q[i].a[pi][1]; Object.entries(w).forEach(([k, v]) => { if (k === "_mode") mode = v; else score[k] = (score[k] || 0) + v; }); });
+    const ranked = visible.filter((t) => score[t.id]).sort((a, b) => score[b.id] - score[a.id] || a.hours - b.hours);
+    const best = ranked.find((t) => !t.locked && !isFull(t)) || ranked[0];
+    const more = ranked.filter((t) => t !== best).slice(0, 2);
+    if (!best) { quizBody.innerHTML = ""; return; }
+    const regHref = `register/?training=${encodeURIComponent(best.id)}&mode=${encodeURIComponent(mode)}${EN ? "&lang=en" : ""}`;
+    quizBody.innerHTML = `
+      <div class="quiz__bar"><i style="width:100%"></i></div>
+      <p class="quiz__count" data-no-tr>${esc(QZ.result)}</p>
+      <div class="quiz__best">
+        <div class="quiz__cover">${coverSVG(best)}</div>
+        <h3 id="quiz-title">${esc(best.ar)}</h3>
+        <p>${esc(best.about)}</p>
+        <div class="card__meta"><span>${ICON.clock}${hoursTxt(best.hours)}</span><span>${ICON.stack}${sessionsTxt(best.sessions)}</span><span>${Z.fmt(best, mode === "خاص" ? "private" : "group")}</span></div>
+        <div class="quiz__actions" data-no-tr>
+          ${best.locked ? "" : `<a class="btn btn--blue" href="${regHref}">${QZ.register}</a>`}
+          <button type="button" class="btn btn--ghost" data-open="${best.id}">${QZ.details}</button>
+        </div>
+      </div>
+      ${more.length ? `<p class="quiz__also" data-no-tr>${esc(QZ.also)}</p><div class="quiz__more">${more.map((t) => `<button type="button" class="quiz__mini" data-open="${t.id}"><b>${esc(t.ar)}</b><span>${hoursTxt(t.hours)} · ${Z.fmt(t, "group")}</span></button>`).join("")}</div>` : ""}
+      <div class="quiz__nav" data-no-tr><button type="button" class="btn btn--ghost btn--sm" data-qagain>${QZ.again}</button></div>`;
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-quiz]")) { qi = 0; picks = []; quizStep(); if (typeof quiz.showModal === "function") quiz.showModal(); else quiz.setAttribute("open", ""); }
+    const pk = e.target.closest("[data-pick]");
+    if (pk && quiz.contains(pk)) { picks[qi] = +pk.dataset.pick; pk.classList.add("is-on"); setTimeout(() => { qi++; qi < QZ.q.length ? quizStep() : quizResult(); }, 180); }
+    if (e.target.closest("[data-qback]")) { qi = Math.max(0, qi - 1); quizStep(); }
+    if (e.target.closest("[data-qagain]")) { qi = 0; picks = []; quizStep(); }
+    if (e.target.closest("[data-close-quiz]")) quiz.close();
+    if (e.target.closest("#quiz [data-open]")) quiz.close();
+  });
+  quiz.addEventListener("click", (e) => { if (e.target === quiz) quiz.close(); });
 
   /* ---------------- FAQ ---------------- */
   $("#faqList").innerHTML = S.faq.map(([q, a], i) => `
@@ -308,7 +409,7 @@
   /* ---------------- FORMS ---------------- */
   const trainingSelect = $("[data-trainings]");
   trainingSelect.innerHTML = `<option value="">اختر التدريب</option>` + S.tracks.map((t) =>
-    `<optgroup label="${esc(t.ar)}">${visible.filter((x) => x.track === t.id).map((x) => `<option value="${esc(x.ar)}" data-id="${x.id}"${x.locked ? " disabled" : ""}>${esc(x.ar)}${x.locked ? " — التسجيل مغلق" : ""}</option>`).join("")}</optgroup>`).join("");
+    `<optgroup label="${esc(t.ar)}">${visible.filter((x) => x.track === t.id).map((x) => `<option value="${esc(x.ar)}" data-id="${x.id}"${x.locked || isFull(x) ? " disabled" : ""}>${esc(x.ar)}${x.locked ? " — التسجيل مغلق" : isFull(x) ? " — اكتمل العدد" : ""}</option>`).join("")}</optgroup>`).join("");
   $("[data-areas]").innerHTML = `<option value="">اختر المجال</option>` + S.consulting.areas.map((a) => `<option>${esc(a)}</option>`).join("");
   $("[data-packages]").innerHTML = `<option value="">اختر الباقة</option>` + S.consulting.packages.map((p) => `<option value="${p.id}">${p.id} — ${esc(p.sub)} (${Z.fmt(p, "price")})</option>`).join("");
   $("[data-corp]").innerHTML = `<option value="">اختر المجال</option>` + S.corporate.areas.map((a) => `<option>${esc(a)}</option>`).join("");
@@ -563,7 +664,7 @@
     gsap.to(ZJ, { sweep: 1, duration: .35, ease: "power2.in", yoyo: true, repeat: 1 });
     gsap.to(heroText, { opacity: 0, duration: .22, ease: "power1.in", onComplete: () => {
       showHero(to);
-      gsap.fromTo(heroText, { opacity: 0 }, { opacity: 1, duration: .45, delay: .25, ease: "power2.out", onComplete: () => { busy = false; } });
+      gsap.fromTo(heroText, { opacity: 0 }, { opacity: 1, duration: .4, delay: .08, ease: "power2.out", onComplete: () => { busy = false; } });
     } });
   }
   let heroSeen = true, autoT = 0;

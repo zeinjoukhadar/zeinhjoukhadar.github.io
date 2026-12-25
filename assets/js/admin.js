@@ -104,6 +104,7 @@
         <div class="linkrow"><b>الموقع</b><code>${esc(BASE)}</code><button class="btn btn--ghost btn--sm" type="button" data-copy="${esc(BASE)}">نسخ</button><a class="btn btn--ghost btn--sm" href="./" target="_blank" rel="noopener">فتح</a></div>
         <div class="linkrow"><b>صفحة التسجيل</b><code>${esc(regLink())}</code><button class="btn btn--blue btn--sm" type="button" data-copy="${esc(regLink())}">نسخ</button><a class="btn btn--ghost btn--sm" href="register/" target="_blank" rel="noopener">فتح</a></div>
         <div class="linkrow"><b>حجز استشارة</b><code>${esc(regLink("type=consult"))}</code><button class="btn btn--ghost btn--sm" type="button" data-copy="${esc(regLink("type=consult"))}">نسخ</button></div>
+        <div class="linkrow"><b>طلب رأي من متدرب</b><code>${esc(BASE + "review/")}</code><button class="btn btn--ghost btn--sm" type="button" data-copy="${esc(BASE + "review/")}">نسخ</button></div>
         <div class="linkrow"><b>طلب لمؤسسة</b><code>${esc(regLink("type=corporate"))}</code><button class="btn btn--ghost btn--sm" type="button" data-copy="${esc(regLink("type=corporate"))}">نسخ</button></div>
       </div>
       <p class="help" style="margin-top:12px">ولكل تدريب رابط تسجيل خاص يفتح الاستمارة والتدريب مختار مسبقاً: من «التدريبات والأسعار» ← زر 🔗.</p>
@@ -160,6 +161,8 @@
             ${field("عدد الجلسات", `trainings.${i}.sessions`, { type: "number" })}
             ${field("الحالة", `trainings.${i}.status`, { type: "select", options: STATUS })}
             ${field("موعد البداية", `trainings.${i}.date`, { type: "date" })}
+            ${field("عدد المقاعد الكلي", `trainings.${i}.seatsTotal`, { type: "nnumber", ph: "20" })}
+            ${field("المقاعد المتبقية", `trainings.${i}.seatsLeft`, { type: "nnumber", ph: "اتركيه فارغاً لإخفاء العدّاد", help: "يظهر العدّاد فقط عندما تكون الحالة «التسجيل مفتوح». صفر يعني اكتمل العدد." })}
           </div>
           <div class="actions">${field("إخفاء هذا التدريب من الموقع", `trainings.${i}.hidden`, { type: "check" })} ${field("إبراز البطاقة باللون الكحلي", `trainings.${i}.featured`, { type: "check" })}</div>
           <div class="more grid">
@@ -247,7 +250,7 @@
     <section class="box"><h2>الخبرة بالأرقام</h2><p class="help">اتركي الرقم فارغاً ليبقى مخفياً عن الموقع. تظهر الأرقام فقط بعد كتابتها.</p>
       <div class="grid">${S.stats.map((s, i) => field(s.label, `stats.${i}.value`, { type: "nnumber", ph: "مخفي" })).join("")}</div>
     </section>
-    <section class="box"><h2>آراء المتدربين</h2><p class="help">أضيفي آراء حقيقية فقط وبعد موافقة أصحابها. القسم يبقى مخفياً حتى تضيفي أول رأي.</p>
+    <section class="box"><h2>آراء المتدربين</h2><p class="help">أضيفي آراء حقيقية فقط وبعد موافقة أصحابها. القسم يبقى مخفياً حتى تضيفي أول رأي. لجمع الآراء أرسلي للمتدربين رابط «طلب رأي من متدرب» من «نظرة عامة»، فتصلك آراؤهم على واتساب وتنسخينها هنا.</p>
       ${S.testimonials.map((t, i) => `<div class="row"><div class="grid">
         ${field("اسم المتدرب", `testimonials.${i}.name`)}${field("اسم التدريب", `testimonials.${i}.training`)}
         ${field("التقييم من 5 (اختياري)", `testimonials.${i}.rating`, { type: "nnumber" })}
