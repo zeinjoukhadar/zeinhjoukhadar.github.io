@@ -1260,3 +1260,35 @@ html.is-embed::-webkit-scrollbar{display:none}
   .filters__row > .seg:has([data-view]){display:none}
   .field input{padding:0 14px}
 }
+
+/* =========================================================
+   HERO FITS THE SCREEN: sizes follow the height as well as the width,
+   so the buttons are never cut on wide, short laptop screens
+   ========================================================= */
+@media (min-width:961px){
+  .hero{min-height:540px}
+  .hero__text{padding-top:calc(var(--nav-h) + 26px);padding-bottom:16px}
+  .hero__role{margin-bottom:min(20px,2svh);padding-block:min(7px,.8svh)}
+  .hero__title{font-size:clamp(30px,min(3.9vw,7.2svh),74px)!important}
+  .hero__lead{margin-top:min(18px,2svh);font-size:clamp(15px,min(1.12vw,2.3svh),20px)!important;line-height:1.75}
+  .hero__facts{margin-top:min(28px,2.6svh);padding-top:min(22px,2.2svh)}
+  .hero__facts b{font-size:clamp(20px,min(1.9vw,3.8svh),38px)!important}
+  .hero__actions{margin-top:min(30px,2.8svh)}
+  .hero__actions .btn{min-height:clamp(42px,6.6svh,60px)}
+}
+@media (min-width:961px) and (max-height:600px){
+  .hero__facts{display:none}
+}
+/* short or narrow laptop screens: the numbers give way before anything gets cut */
+@media (min-width:961px) and (max-height:640px){.hero__facts{display:none}}
+@media (min-width:961px) and (max-width:1300px){
+  .hero__actions{gap:10px;flex-wrap:nowrap}
+  .hero__actions .btn{min-width:0;padding:0 18px;font-size:14px;white-space:nowrap}
+}
+@media (min-width:961px) and (max-width:1300px) and (max-height:720px){.hero__facts{display:none}}
+@media (min-width:961px){
+  html.is-en .hero__title{font-size:clamp(28px,min(3.3vw,6.6svh),66px)!important}
+  html.is-en .hero__actions .btn{min-width:0;white-space:nowrap}
+}
+@media (min-width:961px) and (max-width:1300px){html.is-en .hero__actions .btn{padding:0 14px;font-size:13px}}
+@media (min-width:961px) and (max-height:690px){html.is-en .hero__facts{display:none}}
