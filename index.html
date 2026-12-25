@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=block" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261224c">
+<link rel="stylesheet" href="assets/css/style.css?v=20261225b">
 <script>document.documentElement.classList.add('js');
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}
 if(!location.hash)window.scrollTo(0,0);
@@ -457,9 +457,9 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script>/* always load the newest prices and texts */document.write('<script src="assets/js/data.js' + (location.protocol === 'file:' ? '' : '?v=' + Date.now()) + '"><\/script>');</script>
 <script>/* admin preview: show unpublished edits from admin.html */try{if(/[?&]preview=1/.test(location.search)){var d=localStorage.getItem('zjDraft');if(d)window.SITE=JSON.parse(d);}}catch(e){}</script>
-<script src="assets/js/logo-data.js?v=20261224c"></script>
-<script src="assets/js/price.js?v=20261224c"></script>
-<script src="assets/js/app.js?v=20261224c"></script>
+<script src="assets/js/logo-data.js?v=20261225b"></script>
+<script src="assets/js/price.js?v=20261225b"></script>
+<script src="assets/js/app.js?v=20261225b"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -475,6 +475,7 @@ const canvas = document.getElementById("logo3d");
 const ZJ = (window.ZJ = window.ZJ || { cx: .25, mx: 0, my: 0, sweep: 0 });
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const desktop = matchMedia("(min-width: 961px)");
+const split = matchMedia("(max-width: 960px) and (orientation: portrait)");
 
 function fail() { document.documentElement.classList.add("no-webgl"); }
 
@@ -581,10 +582,10 @@ try {
     if (enterT > 0 && enterT < 1) enterT = Math.min(1, enterT + dt / 1.6);
     const k = ease(enterT);
 
-    const cx = desktop.matches ? ZJ.cx : .5;
+    const cx = (desktop.matches || split.matches) ? ZJ.cx : .5;
     pivot.position.x = (cx - .5) * viewW();
-    pivot.position.y = desktop.matches ? 0 : .62;
-    const sc = (desktop.matches ? 1 : Math.min(1, W / 380)) * (.4 + .6 * k) * (1 + ZJ.sweep * .12);
+    pivot.position.y = (desktop.matches || split.matches) ? 0 : .62;
+    const sc = (desktop.matches ? 1 : split.matches ? Math.min(1, viewW() * .44 / 3.4) : Math.min(1, W / 380)) * (.4 + .6 * k) * (1 + ZJ.sweep * .12);
     pivot.scale.setScalar(sc);
 
     if (drag == null) { vel *= .94; extra += vel; }

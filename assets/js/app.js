@@ -551,11 +551,46 @@
     if (introDone) checkPointer();
   });
   frame.addEventListener("pointerleave", () => { px = null; ZJ.mx = 0; ZJ.my = 0; });
-  // keyboard users: focusing the hero buttons brings nothing to swap; the layout stays readable.
-  desktop.addEventListener("change", () => {
-    if (!desktop.matches) { curtain.style.clipPath = ""; heroText.style.left = ""; curtainCopy.style.left = ""; if (side !== "left") { side = "left"; showHero("left"); } }
-    else { curtain.style.clipPath = POLY[side]; }
+  // phones and tablets held upright: the two trapezoids sit side by side at the top of the hero,
+  // and swap on a tap or on their own every few seconds
+  const split = matchMedia("(max-width: 960px) and (orientation: portrait)");
+  function swapPhone(to) {
+    if (busy || to === side || !split.matches || !introDone) return;
+    busy = true; side = to; frame.dataset.side = to; hero.classList.add("is-touched");
+    const setGx = () => frame.style.setProperty("--gx", ZJ.cx * 100 + "%");
+    if (!hasGsap || reduce) { ZJ.cx = to === "left" ? .25 : .75; setGx(); showHero(to); busy = false; return; }
+    gsap.to(ZJ, { cx: to === "left" ? .25 : .75, duration: .75, ease: "power3.inOut", onUpdate: setGx });
+    gsap.to(ZJ, { sweep: 1, duration: .35, ease: "power2.in", yoyo: true, repeat: 1 });
+    gsap.to(heroText, { opacity: 0, duration: .22, ease: "power1.in", onComplete: () => {
+      showHero(to);
+      gsap.fromTo(heroText, { opacity: 0 }, { opacity: 1, duration: .45, delay: .25, ease: "power2.out", onComplete: () => { busy = false; } });
+    } });
+  }
+  let heroSeen = true, autoT = 0;
+  new IntersectionObserver(([en]) => { heroSeen = en.isIntersecting; }).observe(frame);
+  function autoSwap() {
+    clearTimeout(autoT);
+    autoT = setTimeout(() => {
+      if (split.matches && introDone && heroSeen && !document.hidden && !ZJ.modal && !reduce) swapPhone(side === "left" ? "right" : "left");
+      autoSwap();
+    }, 6500);
+  }
+  autoSwap();
+  frame.addEventListener("click", (e) => {
+    if (!split.matches || e.target.closest("a, button, input, select, textarea")) return;
+    const r = frame.getBoundingClientRect();
+    const splitH = curtain.getBoundingClientRect().height;
+    if (e.clientY - r.top > splitH) return;
+    swapPhone(side === "left" ? "right" : "left"); autoSwap();
   });
+  // keep the layout right when the screen size or orientation changes
+  function resetHero() {
+    curtain.style.clipPath = desktop.matches ? POLY.left : ""; heroText.style.left = ""; curtainCopy.style.left = "";
+    heroText.style.opacity = ""; side = "left"; frame.dataset.side = "left"; ZJ.cx = .25;
+    frame.style.setProperty("--gx", "25%"); showHero("left"); busy = false;
+  }
+  desktop.addEventListener("change", resetHero);
+  split.addEventListener("change", resetHero);
 
   /* =========================================================
      INTRO

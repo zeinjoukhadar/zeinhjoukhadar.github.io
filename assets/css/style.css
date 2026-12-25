@@ -826,3 +826,28 @@ html.js .rv.in{opacity:1;translate:0 0}
 .sheet,.sent{overscroll-behavior:contain}
 /* the 3D canvas never captures scrolling on touch screens */
 @media (hover:none){.hero__canvas{touch-action:pan-y}}
+
+/* =========================================================
+   PHONES & TABLETS UPRIGHT: two trapezoids side by side
+   ========================================================= */
+@media (max-width:960px) and (orientation:portrait){
+  .hero__frame{display:block;position:relative;--split:min(64svh,560px)}
+  .hero__curtain{position:absolute!important;inset:0 0 auto 0;height:var(--split)!important;min-height:0!important;max-height:none!important;
+    clip-path:polygon(0 0,58% 0,44% 100%,0 100%)!important;transition:clip-path .75s var(--ease)}
+  .hero__frame[data-side="right"] .hero__curtain{clip-path:polygon(56% 0,100% 0,100% 100%,42% 100%)!important}
+  .hero__glow{left:var(--gx,25%)!important;top:52%!important;width:70vw;height:70vw}
+  .hero__fallback{left:var(--gx,25%)!important;width:min(34vw,220px)!important}
+  .hero__curtain-copy{left:16px!important;right:auto;bottom:16px!important;flex-direction:column-reverse;align-items:flex-start;gap:4px}
+  .hero__frame[data-side="right"] .hero__curtain-copy{left:auto!important;right:16px;align-items:flex-end}
+  .hero__frame[data-side="right"] .hero__name{text-align:right}
+  .hero__name{font-size:clamp(17px,5vw,26px)!important}
+  .hero__est{font-size:9px;letter-spacing:.24em;padding:0}
+
+  .hero__text{position:static!important;padding:calc(var(--split) + 22px) 20px 30px!important;width:auto!important}
+  .hero__title{position:absolute;z-index:4;top:calc(var(--split) / 2 + var(--nav-h) / 2);transform:translateY(-50%);
+    right:16px;left:auto;width:42%;font-size:clamp(17px,5.3vw,38px)!important;line-height:1.3;transition:none}
+  .hero__title .ln{white-space:nowrap}
+  .hero__frame[data-side="right"] .hero__title{right:auto;left:16px}
+  .hero__role{margin-bottom:12px}
+  .hero__hint{display:none!important}
+}
