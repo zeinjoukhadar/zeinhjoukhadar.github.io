@@ -1,6 +1,9 @@
 /* Zein Joukhadar — rendering + interactions */
 (() => {
   "use strict";
+  // ?embed=1: the page is shown inside the phone preview frame
+  const EMBED = /[?&]embed=1/.test(location.search);
+  if (EMBED) document.documentElement.classList.add("is-embed");
   const S = window.SITE;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -538,6 +541,37 @@
     return select;
   }
 
+  /* ---------------- PHONE PREVIEW (desktop only) ---------------- */
+  const dev = $("#devPrev");
+  if (dev && !EMBED) {
+    const frame = $("#devFrame"), stage = $(".dev__stage", dev);
+    const SIZES = { phone: [390, 844], small: [360, 640], tablet: [820, 1180] };
+    let cur = "phone";
+    const fit = () => {
+      const [w, hgt] = SIZES[cur];
+      const pad = cur === "tablet" ? 28 : 24;
+      const k = Math.min(1, (stage.clientHeight - 20) / (hgt + pad), (stage.clientWidth - 20) / (w + pad));
+      const shell = $(".dev__shell", dev);
+      shell.style.setProperty("--w", w + "px"); shell.style.setProperty("--h", hgt + "px"); shell.style.setProperty("--k", k);
+      shell.dataset.kind = cur;
+      $$("[data-dev]", dev).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dev === cur)));
+    };
+    const open = () => {
+      const u = new URL(location.href); u.hash = ""; u.searchParams.set("embed", "1");
+      if (EN) u.searchParams.set("lang", "en");
+      frame.src = u.toString();
+      if (typeof dev.showModal === "function") dev.showModal(); else dev.setAttribute("open", "");
+      fit();
+    };
+    const close = () => { dev.close(); frame.src = "about:blank"; };
+    $$("[data-phone-preview]").forEach((b) => b.addEventListener("click", open));
+    $$("[data-dev]", dev).forEach((b) => b.addEventListener("click", () => { cur = b.dataset.dev; fit(); }));
+    $("[data-dev-close]", dev).addEventListener("click", close);
+    dev.addEventListener("click", (e) => { if (e.target === dev || e.target === stage) close(); });
+    dev.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
+    addEventListener("resize", () => { if (dev.open) fit(); });
+  }
+
   /* ---------------- NAV ---------------- */
   const nav = $("#nav"), burger = $(".nav__burger"), menu = $("#menu");
   let lastY = scrollY;
@@ -718,7 +752,7 @@
     document.dispatchEvent(new Event("zj:intro-done"));
   }
   async function runIntro() {
-    if (reduce || !hasGsap) return finishIntro();
+    if (reduce || !hasGsap || EMBED) return finishIntro();
     document.documentElement.style.overflow = "hidden";
     const seen = (() => { try { return sessionStorage.getItem("zjIntro"); } catch { return null; } })();
     const svg = $(".intro__logo", intro);

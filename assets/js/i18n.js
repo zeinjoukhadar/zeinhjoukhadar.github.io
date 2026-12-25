@@ -138,6 +138,8 @@
     "الموقع الرئيسي": "Main site", "واتساب": "WhatsApp", "Zein Joukhadar — الموقع الرئيسي": "Zein Joukhadar — Main site",
     "شكراً لك. تم استلام طلبك، وسيتم التواصل معك لتأكيد التفاصيل والمواعيد وآلية الدفع.": "Thank you. Your request was received, and we'll contact you to confirm details, dates and payment.",
     "لم يصل الطلب بسبب مشكلة في الاتصال. حاول مرة أخرى أو تواصل عبر واتساب.": "The request didn't go through because of a connection problem. Try again or message on WhatsApp.",
+    "شاهد الموقع على الجوال": "See the site on a phone", "معاينة الموقع على الجوال": "Phone preview", "حجم الشاشة": "Screen size",
+    "جوال": "Phone", "جوال صغير": "Small phone", "تابلت": "Tablet",
     /* quiz */
     "أي تدريب يناسبني؟": "Which training suits me?", "خمسة أسئلة سريعة، وتحصل على التدريب الأنسب لوضعك وهدفك.": "Five quick questions to find the training that fits your situation and goal.",
     "ابدأ الاختبار": "Start the quiz", "دقيقة واحدة": "1 minute",

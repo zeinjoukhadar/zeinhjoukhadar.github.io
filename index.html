@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=block" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261225d">
+<link rel="stylesheet" href="assets/css/style.css?v=20261226d">
 <script>/* language: ?lang=en or the visitor's last choice */(function(){var q=null;try{q=new URLSearchParams(location.search).get('lang')}catch(e){}var l=q;if(!l){try{l=localStorage.getItem('zjLang')}catch(e){}}if(q){try{localStorage.setItem('zjLang',q)}catch(e){}}l=l==='en'?'en':'ar';window.ZJ_LANG=l;if(l==='en'){var d=document.documentElement;d.lang='en';d.dir='ltr';d.classList.add('is-en');}})();</script>
 <script>document.documentElement.classList.add('js');
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}
@@ -53,6 +53,7 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
     <a href="#about">من أنا</a>
     <a href="#faq">الأسئلة</a>
   </nav>
+  <button class="nav__phone" type="button" data-phone-preview title="شاهد الموقع على الجوال" aria-label="شاهد الموقع على الجوال"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 18.5h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   <a class="nav__lang" href="?lang=en" data-lang>EN</a>
   <a class="btn btn--sm btn--blue nav__cta" href="#contact" data-book="training">احجز مقعدك</a>
   <button class="nav__burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="فتح القائمة"><span></span><span></span></button>
@@ -164,7 +165,7 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
       <div class="filters__row">
         <label class="field field--search">
           <span class="sr">ابحث عن تدريب</span>
-          <input type="search" id="search" placeholder="ابحث: تسعير، LinkedIn، مقابلات…" autocomplete="off">
+          <input type="search" id="search" placeholder="ابحث عن تدريب" autocomplete="off">
         </label>
         <div class="seg" role="group" aria-label="عرض الأسعار">
           <button type="button" class="seg__btn is-on" data-price="group" aria-pressed="true">سعر المقعد الجماعي</button>
@@ -173,7 +174,7 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
         <label class="field field--select">
           <span class="sr">ترتيب</span>
           <select id="sort">
-            <option value="default">الترتيب الافتراضي</option>
+            <option value="default">ترتيب</option>
             <option value="price-asc">السعر: الأقل أولاً</option>
             <option value="price-desc">السعر: الأعلى أولاً</option>
             <option value="hours-asc">الساعات: الأقصر أولاً</option>
@@ -459,6 +460,19 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
   </div>
 </dialog>
 
+<!-- How the site looks on a phone -->
+<dialog class="dev" id="devPrev" aria-label="معاينة الموقع على الجوال">
+  <div class="dev__bar">
+    <div class="dev__sizes" role="group" aria-label="حجم الشاشة">
+      <button type="button" data-dev="phone" aria-pressed="true">جوال</button>
+      <button type="button" data-dev="small" aria-pressed="false">جوال صغير</button>
+      <button type="button" data-dev="tablet" aria-pressed="false">تابلت</button>
+    </div>
+    <button type="button" class="dev__x" data-dev-close aria-label="إغلاق">×</button>
+  </div>
+  <div class="dev__stage"><div class="dev__shell"><div class="dev__screen"><iframe id="devFrame" title="معاينة الموقع على الجوال"></iframe></div></div></div>
+</dialog>
+
 <!-- Which training suits me? -->
 <dialog class="quiz" id="quiz" aria-labelledby="quiz-title">
   <div class="quiz__inner">
@@ -479,11 +493,11 @@ setTimeout(function(){var i=document.getElementById('intro');if(i){i.remove();do
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script>/* always load the newest prices and texts */document.write('<script src="assets/js/data.js' + (location.protocol === 'file:' ? '' : '?v=' + Date.now()) + '"><\/script>');</script>
 <script>/* admin preview: show unpublished edits from admin.html */try{if(/[?&]preview=1/.test(location.search)){var d=localStorage.getItem('zjDraft');if(d)window.SITE=JSON.parse(d);}}catch(e){}</script>
-<script src="assets/js/logo-data.js?v=20261225d"></script>
-<script src="assets/js/data-en.js?v=20261225d"></script>
-<script src="assets/js/i18n.js?v=20261225d"></script>
-<script src="assets/js/price.js?v=20261225d"></script>
-<script src="assets/js/app.js?v=20261225d"></script>
+<script src="assets/js/logo-data.js?v=20261226d"></script>
+<script src="assets/js/data-en.js?v=20261226d"></script>
+<script src="assets/js/i18n.js?v=20261226d"></script>
+<script src="assets/js/price.js?v=20261226d"></script>
+<script src="assets/js/app.js?v=20261226d"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",

@@ -1,454 +1,389 @@
-/* Zein Joukhadar — admin panel
-   Edits window.SITE (assets/js/data.js) and publishes it to GitHub,
-   which rebuilds the GitHub Pages site automatically. */
+/* Zein Joukhadar — dashboard.
+   Edits window.SITE (assets/js/data.js) and saves it to GitHub, which rebuilds the site. */
 (() => {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const clone = (o) => JSON.parse(JSON.stringify(o));
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ } },
+    del(k) { try { localStorage.removeItem(k); } catch { /* storage blocked */ } }
+  };
+  if (!window.SITE) { document.body.innerHTML = "<p style='padding:30px'>لم يُحمَّل ملف المحتوى. حدّثي الصفحة.</p>"; return; }
 
-  if (!window.SITE) { document.body.innerHTML = "<p style='padding:30px'>تعذّر تحميل ملف البيانات assets/js/data.js.</p>"; return; }
-  let S = clone(window.SITE);
-  S.pricing = S.pricing || { currency: "USD", rate: null };
   const Z = window.ZJP;
-  const CUR = () => (S.pricing.currency === "SYP" ? "ل.س" : "$");
-  S.texts = S.texts || {};
-  let dirty = false;
+  const normalize = (o) => {
+    const s = clone(o);
+    s.pricing = s.pricing || { currency: "USD", rate: null };
+    s.texts = s.texts || {}; s.contact = s.contact || {};
+    ["testimonials", "gallery", "partners", "faq", "stats"].forEach((k) => { s[k] = s[k] || []; });
+    return s;
+  };
+  let liveRaw = JSON.stringify(window.SITE);      // what the site had when this page loaded
+  let S = normalize(window.SITE);
+  let base = JSON.stringify(S);
+  const isDirty = () => JSON.stringify(S) !== base;
 
-  const STATUS = [["soon", "قريباً"], ["open", "التسجيل مفتوح"], ["full", "اكتمل العدد"], ["done", "انتهى التدريب"], ["request", "متاح حسب الطلب"]];
+  /* the address of the site, whether this page is opened as /admin or /admin.html */
+  const BASE = location.href.replace(/[#?].*$/, "").replace(/admin(\.html)?\/?$/, "");
+  const DRAFT = "zjAdminDraft2", CFG = "zjAdmin";
 
-  /* ---------- path helpers ---------- */
+  /* ---------- state, drafts, messages ---------- */
+  let saveT = 0;
+  function touched() {
+    refreshState();
+    clearTimeout(saveT);
+    saveT = setTimeout(() => { if (isDirty()) store.set(DRAFT, { base: liveRaw, data: S }); else store.del(DRAFT); }, 300);
+  }
+  function refreshState() {
+    const d = isDirty(), el = $("#state");
+    el.classList.toggle("is-dirty", d);
+    $("span", el).textContent = d ? "لديكِ تعديلات لم تُنشر" : "كل التعديلات منشورة";
+    $("#discardBtn").hidden = !d;
+    $("#publishBtn").disabled = !d;
+  }
+  addEventListener("beforeunload", (e) => { if (isDirty()) { store.set(DRAFT, { base: liveRaw, data: S }); e.preventDefault(); } });
+
+  let toastT = 0;
+  function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2400); }
+  function say(html, kind = "") { const m = $("#msg"); m.hidden = !html; m.className = "msg " + kind; m.innerHTML = html || ""; if (html) scrollTo({ top: 0, behavior: "smooth" }); }
+  function copy(t) {
+    const manual = () => prompt("انسخي الرابط:", t);
+    if (navigator.clipboard && isSecureContext) navigator.clipboard.writeText(t).then(() => toast("تم نسخ الرابط"), manual); else manual();
+  }
+
+  /* ---------- binding: every input knows its place in the content ---------- */
   const get = (path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), S);
   function set(path, val) {
     const keys = path.split("."); let o = S;
     keys.slice(0, -1).forEach((k, i) => { if (o[k] == null) o[k] = /^\d+$/.test(keys[i + 1]) ? [] : {}; o = o[k]; });
-    o[keys.at(-1)] = val;
-    markDirty();
+    o[keys[keys.length - 1]] = val;
   }
-  let saveT = 0;
-  function markDirty() {
-    dirty = true; $("#dirty").classList.add("on");
-    clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem("zjAdminDraft", JSON.stringify(S)); } catch {} }, 400);
-  }
-  function clearDraft() { try { localStorage.removeItem("zjAdminDraft"); } catch {} }
-  function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2200); }
-  function copy(t) {
-    const done = () => toast("تم النسخ");
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, () => prompt("انسخي الرابط:", t));
-    else prompt("انسخي الرابط:", t);
-  }
-  // site address, worked out from where this page is open
-  const BASE = location.href.replace(/[#?].*$/, "").replace(/admin\.html$/, "");
-  const regLink = (q = "") => BASE + "register/" + (q ? "?" + q : "");
-  addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
-
-  /* ---------- field builder ---------- */
-  function field(label, path, opt = {}) {
-    const t = opt.type || "text";
-    let v = get(path);
-    const cls = "f" + (opt.wide ? " wide" : "");
-    const help = opt.help ? `<small>${opt.help}</small>` : "";
-    const attrs = `data-path="${path}" data-type="${t}"`;
-    if (t === "check") return `<label class="check"><input type="checkbox" ${attrs} ${v ? "checked" : ""}> ${label}</label>`;
-    if (t === "select") return `<label class="${cls}">${label}<select ${attrs}>${opt.options.map(([k, l]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>${help}</label>`;
-    if (t === "lines") return `<label class="${cls}">${label}<textarea ${attrs} dir="auto" rows="${opt.rows || 5}">${esc((v || []).join("\n"))}</textarea>${help || "<small>كل سطر عنصر مستقل.</small>"}</label>`;
-    if (t === "textarea") return `<label class="${cls}">${label}<textarea ${attrs} dir="auto" rows="${opt.rows || 3}">${esc(v)}</textarea>${help}</label>`;
-    const type = t === "number" || t === "nnumber" ? "number" : t === "date" ? "date" : "text";
-    return `<label class="${cls}">${label}<input type="${type}" ${attrs} value="${esc(v ?? "")}" ${type === "number" ? 'min="0" step="1" inputmode="numeric"' : ""} ${opt.ltr ? 'dir="ltr"' : 'dir="auto"'} placeholder="${esc(opt.ph || "")}">${help}</label>`;
+  function field(label, path, o = {}) {
+    const v = get(path), t = o.type || "text", at = `data-path="${path}" data-type="${t}"`;
+    const cls = "f" + (o.wide ? " f--wide" : ""), help = o.help ? `<small>${o.help}</small>` : "";
+    if (t === "check") return `<label class="check${o.wide ? " f--wide" : ""}"><input type="checkbox" ${at} ${v ? "checked" : ""}><span>${label}</span></label>`;
+    if (t === "select") return `<label class="${cls}">${label}<select ${at}>${o.options.map(([k, l]) => `<option value="${esc(k)}" ${k === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>${help}</label>`;
+    if (t === "lines" || t === "area") {
+      const text = t === "lines" ? (v || []).join("\n") : v ?? "";
+      const rows = o.rows || Math.min(14, Math.max(2, t === "lines" ? (v || []).length + 1 : Math.ceil(String(text).length / 75) + 1));
+      return `<label class="${cls}">${label}<textarea dir="auto" ${at} rows="${rows}">${esc(text)}</textarea>${help || (t === "lines" ? "<small>كل سطر بند مستقل.</small>" : "")}</label>`;
+    }
+    const type = t === "num" ? "number" : t === "date" ? "date" : "text";
+    return `<label class="${cls}">${label}<input type="${type}" ${at} value="${esc(v ?? "")}" ${type === "number" ? 'min="0" step="any" inputmode="decimal"' : `dir="${o.ltr ? "ltr" : "auto"}"`} placeholder="${esc(o.ph || "")}">${help}</label>`;
   }
   document.addEventListener("input", (e) => {
     const el = e.target.closest("[data-path]"); if (!el) return;
-    const t = el.dataset.type; let v;
+    const t = el.dataset.type, p = el.dataset.path;
+    let v = el.value;
     if (t === "check") v = el.checked;
-    else if (t === "number") v = el.value === "" ? 0 : Number(el.value);
-    else if (t === "nnumber") v = el.value === "" ? null : Number(el.value);
+    else if (t === "num") v = el.value === "" ? null : Math.max(0, Number(el.value));
     else if (t === "lines") v = el.value.split("\n").map((x) => x.trim()).filter(Boolean);
-    else if (t === "date" || t === "nullable") v = el.value || null;
-    else v = el.value;
-    set(el.dataset.path, v);
-    if (el.dataset.path === "pricing.currency") { render(); toast(v === "SYP" ? "الأسعار بالليرة السورية" : "الأسعار بالدولار"); return; }
-    const row = el.closest(".row"); if (row && el.dataset.path.endsWith(".ar")) { const b = $("b", row); if (b) b.textContent = el.value; }
+    else if (t === "date" || t === "null") v = el.value.trim() || null;
+    set(p, v); touched();
+    if (/^trainings\.\d+\.ar$/.test(p)) $("#drawerTitle").textContent = v || "تدريب بدون اسم";
+    if (p === "pricing.currency") render();
   });
-  document.addEventListener("change", (e) => { if (e.target.matches('input[type="checkbox"][data-path], select[data-path]')) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
 
-  /* ---------- messages ---------- */
-  function say(text, kind = "info") { const m = $("#msg"); m.className = "msg on " + kind; m.innerHTML = text; m.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  /* ---------- registration state: one simple choice instead of status + lock ---------- */
+  const STATES = [["soon", "قريباً"], ["open", "التسجيل مفتوح"], ["locked", "التسجيل مقفل"], ["full", "اكتمل العدد"], ["request", "حسب الطلب"], ["done", "انتهى"]];
+  const stateOf = (t) => (t.locked ? "locked" : t.status || "soon");
+  const stateSelect = (t, i) => `<select class="st" data-state="${i}" data-s="${stateOf(t)}" aria-label="حالة ${esc(t.ar)}">${STATES.map(([k, l]) => `<option value="${k}" ${k === stateOf(t) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+  document.addEventListener("change", (e) => {
+    const el = e.target.closest("[data-state]"); if (!el) return;
+    const i = +el.dataset.state, t = S.trainings[i];
+    if (el.value === "locked") t.locked = true; else { t.locked = false; t.status = el.value; }
+    el.dataset.s = el.value; touched();
+    if (el.value === "open" && !t.date) {
+      if (!$("#drawer").open) openDrawer(i);
+      const d = $(`[data-path="trainings.${i}.date"]`); if (d) d.focus();
+      toast("اختاري تاريخ البداية ليظهر في «التدريبات القادمة»");
+    }
+  });
 
-  /* ---------- views ---------- */
+  /* ---------- pages ---------- */
+  const trackName = (id) => (S.tracks.find((x) => x.id === id) || {}).ar || "";
+  const syp = () => S.pricing.currency === "SYP";
+  const filter = { q: "", track: "" };
+  const head = (t, p, extra = "") => `<div class="head"><div><h1>${t}</h1><p>${p}</p></div>${extra}</div>`;
+  const group = (title, body, open) => `<details class="panel" ${open ? "open" : ""}><summary>${title}</summary><div>${body}</div></details>`;
   const V = {};
 
-  V.overview = () => {
-    const tr = S.trainings || [];
-    const shown = tr.filter((t) => !t.hidden);
-    const open = shown.filter((t) => t.status === "open").length;
-    const prices = shown.map((t) => Z.value(t, "group", S).n).filter((x) => x >= 0);
-    const unit = shown.length ? Z.value(shown[0], "group", S).unit : "USD";
-    const locked = shown.filter((t) => t.locked).length;
-    const C = S.contact || {};
-    let draft = null; try { draft = localStorage.getItem("zjAdminDraft"); } catch {}
-    const hasDraft = draft && draft !== JSON.stringify(window.SITE) && !dirty;
-    const via = { instagram: "رسائل إنستغرام", whatsapp: "واتساب", email: "البريد" }[C.sendVia || "whatsapp"];
-    return `
-    ${hasDraft ? `<section class="box"><div class="draft"><b>لديكِ تعديلات محفوظة لم تُنشر بعد.</b><span class="sp"></span>
-      <button class="btn btn--blue btn--sm" type="button" id="restoreDraft">استرجاع التعديلات</button>
-      <button class="btn btn--ghost btn--sm" type="button" id="dropDraft">تجاهلها</button></div></section>` : ""}
-    <section class="kpis">
-      <div class="kpi blue"><b>${shown.length}</b><span>تدريباً ظاهراً على الموقع</span></div>
-      <div class="kpi"><b>${shown.length - locked}</b><span>مفتوح للتسجيل</span></div>
-      <div class="kpi"><b>${locked}</b><span>تدريب مقفل</span></div>
-      <div class="kpi"><b dir="ltr" style="font-size:22px">${prices.length ? Z.num(Math.min(...prices), unit) + " – " + Z.num(Math.max(...prices), unit) : "-"}</b><span>أسعار المقعد الجماعي</span></div>
-    </section>
-    <section class="box"><h2>روابط للمشاركة</h2><p class="help">انسخي الرابط وأرسليه للمتدربين أو ضعيه في البايو على إنستغرام.</p>
-      <div class="links">
-        <div class="linkrow"><b>الموقع</b><code>${esc(BASE)}</code><button class="btn btn--ghost btn--sm" type="button" data-copy="${esc(BASE)}">نسخ</button><a class="btn btn--ghost btn--sm" href="./" target="_blank" rel="noopener">فتح</a></div>
-        <div class="linkrow"><b>صفحة التسجيل</b><code>${esc(regLink())}</code><button class="btn btn--blue btn--sm" type="button" data-copy="${esc(regLink())}">نسخ</button><a class="btn btn--ghost btn--sm" href="register/" target="_blank" rel="noopener">فتح</a></div>
-        <div class="linkrow"><b>حجز استشارة</b><code>${esc(regLink("type=consult"))}</code><button class="btn btn--ghost btn--sm" type="button" data-copy="${esc(regLink("type=consult"))}">نسخ</button></div>
-        <div class="linkrow"><b>طلب رأي من متدرب</b><code>${esc(BASE + "review/")}</code><button class="btn btn--ghost btn--sm" type="button" data-copy="${esc(BASE + "review/")}">نسخ</button></div>
-        <div class="linkrow"><b>طلب لمؤسسة</b><code>${esc(regLink("type=corporate"))}</code><button class="btn btn--ghost btn--sm" type="button" data-copy="${esc(regLink("type=corporate"))}">نسخ</button></div>
-      </div>
-      <p class="help" style="margin-top:12px">ولكل تدريب رابط تسجيل خاص يفتح الاستمارة والتدريب مختار مسبقاً: من «التدريبات والأسعار» ← زر 🔗.</p>
-    </section>
-    <section class="box"><h2>استقبال الطلبات</h2>
-      <p class="help">${C.formEndpoint ? "الطلبات تُحفظ في Google Sheets ويصلك بريد عند كل طلب." : `الطلبات تصلك عبر <b>${via}</b>${C.sendVia === "whatsapp" || !C.sendVia ? ` على الرقم <code>+${esc(C.whatsapp || "")}</code>` : ""}.`} يمكن تغيير ذلك من «التواصل والاستمارات».</p>
-    </section>
-    <section class="box"><h2>خطوات سريعة</h2><ol class="steps">
-      <li>عدّلي ما تريدين من القائمة الجانبية. تُحفظ تعديلاتك تلقائياً على هذا الجهاز حتى تنشريها.</li>
-      <li>اضغطي «معاينة التعديلات» لرؤيتها على الموقع قبل النشر.</li>
-      <li>اضغطي «نشر التحديث على الموقع». يظهر التحديث خلال دقيقة إلى دقيقتين.</li></ol></section>`;
+  V.home = () => {
+    const shown = S.trainings.filter((t) => !t.hidden);
+    const link = (n, u) => `<div class="link"><b>${n}</b><code>${esc(u)}</code><button class="btn" type="button" data-copy="${esc(u)}">نسخ</button></div>`;
+    return head("أهلاً زين", "من هنا تعدّلين محتوى موقعك. عدّلي ما تريدين، عاينيه، ثم انشريه.") +
+      (cfg().token ? "" : `<section class="panel"><h2>خطوة أولى قبل النشر</h2><p class="hint">اربطي اللوحة بحسابك على GitHub مرة واحدة على هذا الجهاز، وبعدها يعمل زر «نشر التعديلات».</p><button class="btn btn--main" type="button" data-go="settings">ربط اللوحة</button></section><div style="height:16px"></div>`) +
+      `<div class="facts"><div><b>${shown.length}</b><span>تدريباً على الموقع</span></div><div><b>${shown.filter((t) => stateOf(t) === "open").length}</b><span>التسجيل مفتوح</span></div><div><b>${S.testimonials.length}</b><span>آراء متدربين</span></div></div>
+      <section class="panel"><h2>روابط للمشاركة</h2><p class="hint">انسخي الرابط وأرسليه، أو ضعيه في البايو على إنستغرام.</p>
+        ${link("الموقع", BASE)}${link("صفحة التسجيل", BASE + "register/")}${link("حجز استشارة", BASE + "register/?type=consult")}${link("طلب رأي من متدرب", BASE + "review/")}</section>
+      <section class="panel"><h2>تحتاجين مساعدة؟</h2><p class="hint">الدليل يشرح كل مهمة خطوة بخطوة: تغيير سعر، فتح التسجيل، إضافة تدريب أو رأي.</p><button class="btn" type="button" data-go="guide">فتح دليل الاستخدام</button></section>`;
   };
 
-  V.trainings = () => `
-    <section class="box">
-      <h2>التدريبات والأسعار</h2>
-      <p class="help">عدّلي الأرقام مباشرة. اكتبي تاريخاً وحالة «التسجيل مفتوح» ليظهر التدريب في قسم «التدريبات القادمة». اضغطي «تعديل النصوص» لتغيير الوصف والمحاور.</p>
-      <div class="row" style="margin-bottom:16px">
-        <div class="row__head"><b>العملة والتسجيل</b></div>
-        <div class="grid">
-          ${field("عملة عرض الأسعار على الموقع", "pricing.currency", { type: "select", options: [["USD", "دولار أمريكي ($)"], ["SYP", "ليرة سورية (ل.س)"]] })}
-          ${S.pricing.currency === "SYP" ? field("سعر الدولار بالليرة (اختياري)", "pricing.rate", { type: "nnumber", ph: "مثال: 13000", help: "يُستخدم لحساب السعر بالليرة لأي تدريب لم يُكتب له سعر بالليرة." }) : ""}
-        </div>
-        <div class="actions">
-          <button class="btn btn--ghost btn--sm" type="button" data-lock-all="1">🔒 قفل التسجيل في كل التدريبات</button>
-          <button class="btn btn--ghost btn--sm" type="button" data-lock-all="0">🔓 فتح التسجيل في كل التدريبات</button>
-        </div>
-      </div>
-      <div class="toolbar">
-        <input type="search" id="tSearch" placeholder="ابحثي عن تدريب…" value="${esc(tFilter.q)}">
-        <select id="tTrack"><option value="">كل المسارات</option>${S.tracks.map((x) => `<option value="${x.id}" ${tFilter.track === x.id ? "selected" : ""}>${esc(x.ar)}</option>`).join("")}</select>
-      </div>
-      ${S.trainings.map((t, i) => `
-        <div class="row" data-i="${i}" data-track="${esc(t.track)}" data-name="${esc((t.ar + " " + t.en).toLowerCase())}">
-          <div class="row__head">
-            <b>${esc(t.ar)}</b>
-            <span class="price">${Z.fmt(t, "group", S)} / ${Z.fmt(t, "private", S)}</span>
-            <button class="lockbtn ${t.locked ? "is-locked" : ""}" type="button" data-lock="${i}" aria-pressed="${!!t.locked}">${t.locked ? "🔒 التسجيل مقفل" : "🔓 التسجيل مفتوح"}</button>
-            <span class="tag ${t.hidden ? "off" : ""}">${t.hidden ? "مخفي" : (S.tracks.find((x) => x.id === t.track) || {}).ar || ""}</span>
-            <button class="icon-btn" type="button" title="نسخ رابط التسجيل لهذا التدريب" aria-label="نسخ رابط التسجيل" data-copy="${esc(regLink("training=" + encodeURIComponent(t.id)))}">🔗</button>
-            <button class="icon-btn" type="button" title="تحريك للأعلى" aria-label="تحريك للأعلى" data-move="${i}" data-dir="-1" ${i === 0 ? "disabled" : ""}>↑</button>
-            <button class="icon-btn" type="button" title="تحريك للأسفل" aria-label="تحريك للأسفل" data-move="${i}" data-dir="1" ${i === S.trainings.length - 1 ? "disabled" : ""}>↓</button>
-            <button class="icon-btn" type="button" title="نسخ التدريب" aria-label="نسخ التدريب" data-dup="${i}">⧉</button>
-            <button class="btn btn--ghost btn--sm" type="button" data-toggle>تعديل النصوص</button>
-            <button class="btn btn--danger btn--sm" type="button" data-del-training="${i}">حذف</button>
-          </div>
-          <div class="quick">
-            ${S.pricing.currency === "SYP"
-              ? field("سعر المقعد الجماعي (ل.س)", `trainings.${i}.groupSyp`, { type: "nnumber", ph: +S.pricing.rate > 0 ? Z.fmt({ group: t.group }, "group", S) : "اكتبي السعر" }) +
-                field("سعر التدريب الخاص (ل.س)", `trainings.${i}.privateSyp`, { type: "nnumber", ph: +S.pricing.rate > 0 ? Z.fmt({ private: t.private }, "private", S) : "اكتبي السعر" })
-              : field("سعر المقعد الجماعي ($)", `trainings.${i}.group`, { type: "number" }) +
-                field("سعر التدريب الخاص ($)", `trainings.${i}.private`, { type: "number" })}
-            ${field("عدد الساعات", `trainings.${i}.hours`, { type: "number" })}
-            ${field("عدد الجلسات", `trainings.${i}.sessions`, { type: "number" })}
-            ${field("الحالة", `trainings.${i}.status`, { type: "select", options: STATUS })}
-            ${field("موعد البداية", `trainings.${i}.date`, { type: "date" })}
-            ${field("عدد المقاعد الكلي", `trainings.${i}.seatsTotal`, { type: "nnumber", ph: "20" })}
-            ${field("المقاعد المتبقية", `trainings.${i}.seatsLeft`, { type: "nnumber", ph: "اتركيه فارغاً لإخفاء العدّاد", help: "يظهر العدّاد فقط عندما تكون الحالة «التسجيل مفتوح». صفر يعني اكتمل العدد." })}
-          </div>
-          <div class="actions">${field("إخفاء هذا التدريب من الموقع", `trainings.${i}.hidden`, { type: "check" })} ${field("إبراز البطاقة باللون الكحلي", `trainings.${i}.featured`, { type: "check" })}</div>
-          <div class="more grid">
-            ${field("الاسم بالعربي", `trainings.${i}.ar`)}
-            ${field("الاسم بالإنجليزي", `trainings.${i}.en`, { ltr: true })}
-            ${field("المسار", `trainings.${i}.track`, { type: "select", options: S.tracks.map((x) => [x.id, x.ar]) })}
-            ${field("نبذة عن التدريب", `trainings.${i}.about`, { type: "textarea", wide: true })}
-            ${field("الفئة المستهدفة", `trainings.${i}.audience`, { type: "textarea", wide: true, rows: 2 })}
-            ${field("المحاور التدريبية", `trainings.${i}.topics`, { type: "lines", wide: true, rows: 8 })}
-            ${field("المخرجات التدريبية", `trainings.${i}.outcomes`, { type: "lines", wide: true, rows: 4 })}
-            ${field("المتطلبات المسبقة", `trainings.${i}.req`, { type: "textarea", wide: true, rows: 2 })}
-          </div>
-        </div>`).join("")}
-      <p style="margin-top:16px"><button class="btn btn--blue" type="button" data-add-training>+ إضافة تدريب جديد</button></p>
-    </section>`;
+  function rows() {
+    const list = S.trainings.map((t, i) => [t, i]).filter(([t]) => (!filter.track || t.track === filter.track) && (!filter.q || `${t.ar} ${t.en}`.toLowerCase().includes(filter.q)));
+    if (!list.length) return `<div class="none">لا يوجد تدريب بهذا الاسم. جرّبي كلمة أخرى.</div>`;
+    return `<div class="row row--head"><span>التدريب</span><span>سعر المقعد</span><span>سعر الخاص</span><span>حالة التسجيل</span><span style="width:74px"></span></div>` +
+      list.map(([t, i]) => `<div class="row ${t.hidden ? "is-hidden" : ""}"><div><b>${esc(t.ar)}</b><small>${t.hidden ? "مخفي عن الموقع" : esc(trackName(t.track))}${t.status === "open" && t.seatsLeft != null ? `، بقي ${t.seatsLeft} من ${t.seatsTotal || 20}` : ""}</small></div><span><bdi>${Z.fmt(t, "group", S)}</bdi></span><span><bdi>${Z.fmt(t, "private", S)}</bdi></span>${stateSelect(t, i)}<button class="btn" type="button" data-edit="${i}">تعديل</button></div>`).join("");
+  }
+  V.trainings = () => head("التدريبات", "غيّري حالة التسجيل من القائمة مباشرة، واضغطي «تعديل» لتغيير السعر أو الموعد أو النصوص.", `<button class="btn btn--main" type="button" data-add="training">إضافة تدريب</button>`) + `
+    <div class="bar"><input type="search" id="q" placeholder="ابحثي عن تدريب" aria-label="ابحثي عن تدريب" value="${esc(filter.q)}">
+      <select id="ft" aria-label="المسار"><option value="">كل المسارات</option>${S.tracks.map((x) => `<option value="${esc(x.id)}" ${x.id === filter.track ? "selected" : ""}>${esc(x.ar)}</option>`).join("")}</select></div>
+    <div class="list" id="rows">${rows()}</div>
+    <div style="height:16px"></div>
+    <section class="panel"><h2>عملة الأسعار</h2><p class="hint">تنطبق على كل التدريبات والباقات.</p><div class="grid">
+      ${field("العملة", "pricing.currency", { type: "select", options: [["USD", "دولار أمريكي"], ["SYP", "ليرة سورية"]] })}
+      ${syp() ? field("سعر الدولار بالليرة", "pricing.rate", { type: "num", help: "اختياري. نحسب به سعر أي تدريب لم تكتبي له سعراً بالليرة." }) : ""}</div></section>
+    <section class="panel"><h2>قفل التسجيل دفعة واحدة</h2><p class="hint">مفيد وقت الإجازة. تبقى التدريبات ظاهرة ويتوقف استقبال الطلبات.</p><div class="actions" style="margin-top:0"><button class="btn" type="button" data-lockall="1">قفل كل التدريبات</button><button class="btn" type="button" data-lockall="0">إلغاء القفل عن الكل</button></div></section>`;
 
-  V.consulting = () => `
-    <section class="box">
-      <h2>باقات الاستشارات</h2>
-      <p class="help">الأسعار والبنود التي تظهر في قسم «الاستشارات الفردية».</p>
-      ${S.consulting.packages.map((p, i) => `
-        <div class="row"><div class="row__head"><b>${esc(p.id)}</b></div>
-          <div class="grid">
-            ${field("اسم الباقة", `consulting.packages.${i}.id`, { ltr: true })}
-            ${field("الوصف القصير", `consulting.packages.${i}.sub`)}
-            ${S.pricing.currency === "SYP" ? field("السعر (ل.س)", `consulting.packages.${i}.priceSyp`, { type: "nnumber", ph: "اكتبي السعر بالليرة" }) : field("السعر ($)", `consulting.packages.${i}.price`, { type: "number" })}
-            ${field("الجلسات والمدة", `consulting.packages.${i}.sessions`)}
-            ${field("بنود الباقة", `consulting.packages.${i}.items`, { type: "lines", wide: true })}
-            ${field("إبراز الباقة باللون الأزرق", `consulting.packages.${i}.featured`, { type: "check" })}
-          </div></div>`).join("")}
-    </section>
-    <section class="box"><h2>مجالات الاستشارات</h2><div class="grid">${field("المجالات", "consulting.areas", { type: "lines", wide: true, rows: 10 })}</div></section>
-    <section class="box"><h2>تدريبات المؤسسات</h2><div class="grid">
-      ${field("المجالات التدريبية", "corporate.areas", { type: "lines", wide: true, rows: 8 })}
-      ${field("خطوات آلية العمل (بالترتيب)", "corporate.steps", { type: "lines", wide: true, rows: 7 })}
-    </div></section>`;
+  function drawerHTML(i) {
+    const t = S.trainings[i], p = `trainings.${i}.`;
+    return `
+      <section class="panel"><h2>السعر</h2><div class="grid" style="margin-top:12px">
+        ${syp() ? field("المقعد الجماعي (ليرة)", p + "groupSyp", { type: "num", ph: S.pricing.rate ? Z.fmt({ group: t.group }, "group", S) : "" }) + field("التدريب الخاص (ليرة)", p + "privateSyp", { type: "num", ph: S.pricing.rate ? Z.fmt({ private: t.private }, "private", S) : "" })
+        : field("المقعد الجماعي (دولار)", p + "group", { type: "num" }) + field("التدريب الخاص (دولار)", p + "private", { type: "num" })}</div></section>
+      <section class="panel"><h2>التسجيل والموعد</h2><div class="grid" style="margin-top:12px">
+        <label class="f">حالة التسجيل${stateSelect(t, i)}</label>
+        ${field("تاريخ البداية", p + "date", { type: "date" })}
+        ${field("عدد الساعات", p + "hours", { type: "num" })}${field("عدد الجلسات", p + "sessions", { type: "num" })}
+        ${field("المقاعد كلها", p + "seatsTotal", { type: "num", ph: "20" })}${field("المقاعد المتبقية", p + "seatsLeft", { type: "num" })}
+        <p class="hint f--wide">يظهر عدد المقاعد على الموقع عندما يكون التسجيل مفتوحاً. اتركي «المتبقية» فارغة لإخفائه، واكتبي 0 عند اكتمال العدد.</p></div></section>
+      <section class="panel"><h2>النصوص</h2><div class="grid" style="margin-top:12px">
+        ${field("الاسم بالعربي", p + "ar")}${field("الاسم بالإنجليزي", p + "en", { ltr: true })}
+        ${field("المسار", p + "track", { type: "select", wide: true, options: S.tracks.map((x) => [x.id, x.ar]) })}
+        ${field("نبذة", p + "about", { type: "area", wide: true })}${field("لمن هذا التدريب؟", p + "audience", { type: "area", wide: true })}
+        ${field("المحاور", p + "topics", { type: "lines", wide: true })}${field("المخرجات", p + "outcomes", { type: "lines", wide: true })}
+        ${field("المتطلبات", p + "req", { type: "area", wide: true })}</div></section>
+      <section class="panel"><h2>خيارات</h2><div style="display:grid;gap:12px;margin-top:12px">
+        ${field("إخفاء التدريب من الموقع", p + "hidden", { type: "check" })}${field("إبراز البطاقة باللون الكحلي", p + "featured", { type: "check" })}</div>
+        <div class="actions"><button class="btn" type="button" data-copy="${esc(BASE + "register/?training=" + encodeURIComponent(t.id))}">نسخ رابط التسجيل</button>
+          <button class="btn" type="button" data-move="-1" ${i ? "" : "disabled"}>تقديم في الترتيب</button><button class="btn" type="button" data-move="1" ${i < S.trainings.length - 1 ? "" : "disabled"}>تأخير في الترتيب</button>
+          <button class="btn" type="button" data-dup>نسخ التدريب</button><button class="btn btn--danger" type="button" data-del="training">حذف التدريب</button></div></section>`;
+  }
+  let cur = -1;
+  function openDrawer(i) {
+    cur = i; $("#drawerTitle").textContent = S.trainings[i].ar || "تدريب بدون اسم"; $("#drawerBody").innerHTML = drawerHTML(i);
+    const d = $("#drawer"); if (!d.open) d.showModal(); d.scrollTop = 0;
+  }
+  $("#drawer").addEventListener("close", () => { cur = -1; $("#drawerBody").innerHTML = ""; render(true); });
+  $("#drawer").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
-  const heroBox = (i, name) => `
-    <div class="row"><div class="row__head"><b>${name}</b></div>
-      <div class="grid">
-        ${field("السطر الصغير فوق العنوان", `texts.hero.${i}.role`)}
-        ${field("العنوان الكبير", `texts.hero.${i}.title`, { type: "lines", rows: 3, help: "كل سطر يظهر في سطر مستقل." })}
-        ${field("النص التعريفي", `texts.hero.${i}.lead`, { type: "textarea", wide: true })}
-        ${[0, 1, 2].map((k) => field(`الرقم ${k + 1}`, `texts.hero.${i}.facts.${k}.0`) + field(`وصف الرقم ${k + 1}`, `texts.hero.${i}.facts.${k}.1`)).join("")}
-        ${field("الزر الأول", `texts.hero.${i}.primary.0`)}
-        ${field("رابط الزر الأول", `texts.hero.${i}.primary.1`, { ltr: true, help: "مثل #programs أو #consulting أو #contact" })}
-        ${field("الزر الثاني", `texts.hero.${i}.secondary.0`)}
-        ${field("رابط الزر الثاني", `texts.hero.${i}.secondary.1`, { ltr: true })}
-      </div></div>`;
-  V.texts = () => `
-    <section class="box">
-      <h2>الواجهة الأولى</h2>
-      <p class="help">للواجهة رسالتان: الأولى تظهر واللوغو على اليسار، والثانية تظهر عندما ينتقل اللوغو إلى اليمين. على الجوال تظهر الأولى فقط.</p>
-      ${heroBox(0, "الرسالة الأولى (اللوغو على اليسار)")}
-      <div style="height:10px"></div>
-      ${heroBox(1, "الرسالة الثانية (اللوغو على اليمين)")}
-    </section>
-    <section class="box"><h2>نصوص الأقسام</h2><div class="grid">
-      ${field("الجملة الكبيرة تحت الشريط المتحرك", "texts.manifesto", { type: "textarea", wide: true })}
-      ${field("من أنا: الفقرة الأولى", "texts.aboutBio1", { type: "textarea", wide: true })}
-      ${field("من أنا: الفقرة الثانية", "texts.aboutBio2", { type: "textarea", wide: true })}
-      ${field("الاقتباس", "texts.aboutQuote", { type: "textarea", wide: true })}
-      ${field("رؤيتي", "texts.vision", { type: "textarea", wide: true, rows: 2 })}
-      ${field("رسالتي", "texts.mission", { type: "textarea", wide: true, rows: 2 })}
-      ${field("عنوان قسم التواصل", "texts.contactTitle")}
-      ${field("جملة قسم التواصل", "texts.contactLead", { wide: true })}
-    </div></section>`;
+  V.consulting = () => head("الاستشارات والمؤسسات", "باقات الاستشارة ومجالاتها، وتدريبات الشركات.") +
+    S.consulting.packages.map((p, i) => group("باقة " + esc(p.id), `<div class="grid">
+      ${syp() ? field("السعر (ليرة)", `consulting.packages.${i}.priceSyp`, { type: "num" }) : field("السعر (دولار)", `consulting.packages.${i}.price`, { type: "num" })}
+      ${field("الجلسات والمدة", `consulting.packages.${i}.sessions`)}${field("وصف قصير", `consulting.packages.${i}.sub`, { wide: true })}
+      ${field("ماذا تشمل الباقة", `consulting.packages.${i}.items`, { type: "lines", wide: true })}
+      ${field("إبراز الباقة باللون الأزرق", `consulting.packages.${i}.featured`, { type: "check", wide: true })}</div>`, i === 0)).join("") +
+    group("مجالات الاستشارة", `<div class="grid">${field("المجالات", "consulting.areas", { type: "lines", wide: true })}</div>`) +
+    group("تدريبات المؤسسات", `<div class="grid">${field("المجالات التدريبية", "corporate.areas", { type: "lines", wide: true })}${field("خطوات العمل بالترتيب", "corporate.steps", { type: "lines", wide: true })}</div>`);
 
-  V.tracks = () => `
-    <section class="box"><h2>المسارات التدريبية</h2><p class="help">أسماء المسارات الأربعة ووصفها.</p>
-      ${S.tracks.map((t, i) => `<div class="row"><div class="grid">
-        ${field("الاسم بالعربي", `tracks.${i}.ar`)}${field("الاسم بالإنجليزي", `tracks.${i}.en`, { ltr: true })}
-        ${field("الوصف", `tracks.${i}.text`, { type: "textarea", wide: true })}</div></div>`).join("")}
-    </section>`;
+  const GO = [["#programs", "التدريبات"], ["#consulting", "الاستشارات"], ["#corporate", "المؤسسات"], ["#contact", "التسجيل والتواصل"], ["#about", "من أنا"]];
+  const hero = (i) => `<div class="grid">${field("العنوان الكبير", `texts.hero.${i}.title`, { type: "lines", rows: 3, wide: true, help: "ثلاثة أسطر قصيرة، كل سطر جملة." })}
+    ${field("النص تحت العنوان", `texts.hero.${i}.lead`, { type: "area", wide: true })}${field("السطر الصغير فوق العنوان", `texts.hero.${i}.role`, { wide: true })}
+    ${[0, 1, 2].map((k) => field(`الرقم ${k + 1}`, `texts.hero.${i}.facts.${k}.0`) + field("وصفه", `texts.hero.${i}.facts.${k}.1`)).join("")}
+    ${[["primary", "الزر الأول"], ["secondary", "الزر الثاني"]].map(([b, l]) => field(l, `texts.hero.${i}.${b}.0`) + field("ينقل إلى", `texts.hero.${i}.${b}.1`, { type: "select", options: GO })).join("")}</div>`;
+  V.texts = () => head("نصوص الموقع", "افتحي القسم الذي تريدين تعديله.") +
+    group("الواجهة: الرسالة الأولى", hero(0), true) + group("الواجهة: الرسالة الثانية (بعد حركة اللوغو)", hero(1)) +
+    group("من أنا", `<div class="grid">${[["aboutBio1", "الفقرة الأولى"], ["aboutBio2", "الفقرة الثانية"], ["aboutQuote", "الاقتباس"], ["vision", "رؤيتي"], ["mission", "رسالتي"]].map(([k, l]) => field(l, "texts." + k, { type: "area", wide: true })).join("")}</div>`) +
+    group("المسارات التدريبية", S.tracks.map((t, i) => `<div class="item grid">${field("الاسم بالعربي", `tracks.${i}.ar`)}${field("الاسم بالإنجليزي", `tracks.${i}.en`, { ltr: true })}${field("الوصف", `tracks.${i}.text`, { type: "area", wide: true })}</div>`).join("")) +
+    group("الأسئلة الشائعة", S.faq.map((q, i) => `<div class="item"><div class="grid">${field("السؤال", `faq.${i}.0`, { wide: true })}${field("الجواب", `faq.${i}.1`, { type: "area", wide: true })}</div><button class="btn btn--danger" type="button" data-del="faq" data-i="${i}">حذف السؤال</button></div>`).join("") + `<div class="actions"><button class="btn" type="button" data-add="faq">إضافة سؤال</button></div>`) +
+    group("نصوص أخرى", `<div class="grid">${field("الجملة الكبيرة تحت الشريط المتحرك", "texts.manifesto", { type: "area", wide: true })}${field("عنوان قسم التواصل", "texts.contactTitle", { wide: true })}${field("الجملة تحته", "texts.contactLead", { wide: true })}</div>`);
 
-  V.faq = () => `
-    <section class="box"><h2>الأسئلة الشائعة</h2>
-      ${S.faq.map((q, i) => `<div class="row"><div class="grid">
-        ${field("السؤال", `faq.${i}.0`, { wide: true })}${field("الجواب", `faq.${i}.1`, { type: "textarea", wide: true, rows: 2 })}</div>
-        <div class="actions"><button class="btn btn--danger btn--sm" type="button" data-del-faq="${i}">حذف السؤال</button></div></div>`).join("")}
-      <p style="margin-top:16px"><button class="btn btn--blue" type="button" data-add-faq>+ إضافة سؤال</button></p>
-    </section>`;
+  V.proof = () => head("الآراء والأرقام", "ما تتركينه فارغاً لا يظهر على الموقع.") + `
+    <section class="panel"><h2>آراء المتدربين</h2><p class="hint">أضيفي آراء حقيقية وافق أصحابها على نشرها. لجمعها أرسلي للمتدربين رابط «طلب رأي» فتصلك على واتساب.</p>
+      ${S.testimonials.map((t, i) => `<div class="item"><div class="grid">${field("الاسم", `testimonials.${i}.name`)}${field("التدريب", `testimonials.${i}.training`)}
+        ${field("الرأي", `testimonials.${i}.text`, { type: "area", wide: true })}
+        <label class="f">التقييم<select data-rate="${i}">${[["", "بدون"], [5, "5 نجوم"], [4, "4 نجوم"], [3, "3 نجوم"], [2, "نجمتان"], [1, "نجمة"]].map(([k, l]) => `<option value="${k}" ${String(t.rating ?? "") === String(k) ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
+        <button class="btn btn--danger" type="button" data-del="tst" data-i="${i}">حذف الرأي</button></div>`).join("")}
+      <div class="actions"><button class="btn btn--main" type="button" data-add="tst">إضافة رأي</button><button class="btn" type="button" data-copy="${esc(BASE + "review/")}">نسخ رابط طلب الرأي</button></div></section>
+    <section class="panel"><h2>خبرتك بالأرقام</h2><p class="hint">اكتبي أرقاماً فعلية فقط.</p><div class="grid">${S.stats.map((s, i) => field(esc(s.label), `stats.${i}.value`, { type: "num" })).join("")}</div></section>`;
+  document.addEventListener("change", (e) => { const el = e.target.closest("[data-rate]"); if (el) { S.testimonials[+el.dataset.rate].rating = el.value ? +el.value : null; touched(); } });
 
-  V.extras = () => `
-    <section class="box"><h2>الخبرة بالأرقام</h2><p class="help">اتركي الرقم فارغاً ليبقى مخفياً عن الموقع. تظهر الأرقام فقط بعد كتابتها.</p>
-      <div class="grid">${S.stats.map((s, i) => field(s.label, `stats.${i}.value`, { type: "nnumber", ph: "مخفي" })).join("")}</div>
-    </section>
-    <section class="box"><h2>آراء المتدربين</h2><p class="help">أضيفي آراء حقيقية فقط وبعد موافقة أصحابها. القسم يبقى مخفياً حتى تضيفي أول رأي. لجمع الآراء أرسلي للمتدربين رابط «طلب رأي من متدرب» من «نظرة عامة»، فتصلك آراؤهم على واتساب وتنسخينها هنا.</p>
-      ${S.testimonials.map((t, i) => `<div class="row"><div class="grid">
-        ${field("اسم المتدرب", `testimonials.${i}.name`)}${field("اسم التدريب", `testimonials.${i}.training`)}
-        ${field("التقييم من 5 (اختياري)", `testimonials.${i}.rating`, { type: "nnumber" })}
-        ${field("الرأي", `testimonials.${i}.text`, { type: "textarea", wide: true })}</div>
-        <div class="actions"><button class="btn btn--danger btn--sm" type="button" data-del-tst="${i}">حذف</button></div></div>`).join("")}
-      <p style="margin-top:16px"><button class="btn btn--blue" type="button" data-add-tst>+ إضافة رأي</button></p>
-    </section>`;
+  V.contact = () => head("التواصل والطلبات", "أين يجدك الزوار، وأين تصلك طلباتهم.") + `
+    <section class="panel"><h2>حساباتك</h2><p class="hint">الحقل الفارغ لا يظهر على الموقع.</p><div class="grid">
+      ${field("رقم واتساب", "contact.whatsapp", { type: "null", ltr: true, help: "مع رمز الدولة، مثل 963955976070." })}${field("البريد الإلكتروني", "contact.email", { type: "null", ltr: true })}
+      ${field("حساب إنستغرام", "contact.instagram", { type: "null", ltr: true, help: "الاسم فقط بدون @." })}${field("رابط LinkedIn", "contact.linkedin", { type: "null", ltr: true, ph: "https://www.linkedin.com/in/" })}</div></section>
+    <section class="panel"><h2>استقبال الطلبات</h2><p class="hint">عندما يملأ الزائر الاستمارة، يُفتح التطبيق الذي تختارينه ومعه نص الطلب، ثم يضغط الزائر «إرسال».</p><div class="grid">
+      ${field("تصلني الطلبات عبر", "contact.sendVia", { type: "select", options: [["whatsapp", "واتساب"], ["instagram", "إنستغرام"], ["email", "البريد"]] })}</div></section>
+    ${group("حفظ الطلبات في جدول Google تلقائياً (اختياري)", `<p class="hint" style="margin-bottom:14px">بهذه الطريقة يُحفظ كل طلب في جدول ويصلك بريد، دون أي خطوة إضافية من الزائر. خطوات الإعداد مكتوبة في ملف <a href="https://github.com/${esc(cfg().owner)}/${esc(cfg().repo)}/blob/${esc(cfg().branch)}/tools/google-apps-script.gs" target="_blank" rel="noopener">google-apps-script.gs</a>.</p><div class="grid">${field("رابط الاستقبال", "contact.formEndpoint", { type: "null", ltr: true, wide: true, ph: "https://script.google.com/macros/s/.../exec" })}</div>`)}`;
 
-  V.contact = () => `
-    <section class="box"><h2>وسائل التواصل</h2><p class="help">ما يُكتب هنا يظهر في قسم التواصل وزر التواصل العائم. الحقول الفارغة لا تظهر.</p>
-      <div class="grid">
-        ${field("رقم واتساب", "contact.whatsapp", { type: "nullable", ltr: true, ph: "9639XXXXXXXX", help: "مع رمز الدولة، بدون + أو مسافات." })}
-        ${field("حساب إنستغرام", "contact.instagram", { type: "nullable", ltr: true, ph: "zeinjokhadar_ba" })}
-        ${field("رابط LinkedIn", "contact.linkedin", { type: "nullable", ltr: true, ph: "https://www.linkedin.com/in/..." })}
-        ${field("البريد الإلكتروني", "contact.email", { type: "nullable", ltr: true, ph: "name@example.com" })}
-      </div>
-    </section>
-    <section class="box"><h2>أين تذهب طلبات التسجيل؟</h2>
-      <p class="help">عندما يملأ أحد استمارة التسجيل أو الاستشارة أو المؤسسات، يذهب الطلب إلى أول خيار متوفر بهذا الترتيب:</p>
-      <ol class="steps">
-        <li><b>رابط الاستمارات</b> (الأفضل): يُحفظ كل طلب في جدول Google Sheets ويصلك بريد إلكتروني فوراً. طريقة إنشاء الرابط في ملف <code>tools/google-apps-script.gs</code>.</li>
-        <li><b>واتساب</b>: إذا لم يوجد رابط، تُفتح محادثة واتساب معك ومعها نص الطلب جاهزاً، ويضغط الزائر «إرسال».</li>
-        <li><b>البريد</b>: إذا لم يوجد واتساب، يُفتح بريد الزائر ومعه نص الطلب.</li>
-        <li><b>إنستغرام</b>: إذا لم يوجد شيء مما سبق، يُنسخ نص الطلب وتُفتح رسائل إنستغرام ليلصقه الزائر.</li>
-      </ol>
-      <div class="grid" style="margin-top:14px">${field("إرسال الطلبات عبر", "contact.sendVia", { type: "select", options: [["instagram", "رسائل إنستغرام"], ["whatsapp", "واتساب"], ["email", "البريد الإلكتروني"]], help: "يُستخدم عندما لا يوجد رابط استمارات." })}</div>
-      <div class="grid" style="margin-top:14px">${field("رابط الاستمارات (Google Apps Script أو Formspree)", "contact.formEndpoint", { type: "nullable", wide: true, ltr: true, ph: "https://script.google.com/macros/s/.../exec" })}</div>
-    </section>`;
-
-  const cfg = () => { try { return JSON.parse(localStorage.getItem("zjAdmin") || "{}"); } catch { return {}; } };
+  /* ---------- GitHub connection ---------- */
+  function cfg() {
+    const saved = store.get(CFG) || {}, gh = location.hostname.endsWith(".github.io");
+    return { owner: saved.owner || (gh ? location.hostname.split(".")[0] : "zeinjoukhadar"), repo: saved.repo || (gh ? BASE.split("/")[3] || location.hostname : "zeinhjoukhadar.github.io"), branch: saved.branch || "main", token: saved.token || "" };
+  }
   V.settings = () => {
     const c = cfg();
-    const guess = location.hostname.endsWith("github.io") ? { owner: location.hostname.split(".")[0], repo: location.pathname.split("/").filter(Boolean)[0] || location.hostname } : {};
-    return `
-    <section class="box"><h2>ربط لوحة التحكم بـ GitHub</h2>
-      <p class="help">يُضبط هذا مرة واحدة على كل جهاز. يُحفظ المفتاح في هذا المتصفح فقط ولا يُرسل إلا إلى GitHub.</p>
-      <ol class="steps">
-        <li>ادخلي إلى GitHub ثم: Settings ← Developer settings ← Personal access tokens ← <b>Fine-grained tokens</b> ← Generate new token.</li>
-        <li>في <b>Repository access</b> اختاري <b>Only select repositories</b> ثم مستودع الموقع.</li>
-        <li>في <b>Permissions</b> ← Repository permissions ← <b>Contents</b> اختاري <b>Read and write</b>.</li>
-        <li>انسخي المفتاح والصقيه هنا، ثم اضغطي «حفظ الإعدادات».</li>
-      </ol>
-      <div class="grid" style="margin-top:16px">
-        <label class="f">اسم حساب GitHub<input id="cOwner" dir="ltr" value="${esc(c.owner || guess.owner || "")}" placeholder="username"></label>
-        <label class="f">اسم المستودع<input id="cRepo" dir="ltr" value="${esc(c.repo || guess.repo || "")}" placeholder="zein-joukhadar"></label>
-        <label class="f">الفرع<input id="cBranch" dir="ltr" value="${esc(c.branch || "main")}"></label>
-        <label class="f">مفتاح GitHub (Token)<input id="cToken" type="password" dir="ltr" value="${esc(c.token || "")}" placeholder="github_pat_..." autocomplete="off"></label>
-      </div>
-      <div class="actions" style="margin-top:16px">
-        <button class="btn btn--blue" type="button" id="saveCfg">حفظ الإعدادات</button>
-        <button class="btn btn--ghost" type="button" id="testCfg">اختبار الاتصال</button>
-        <button class="btn btn--ghost" type="button" id="pullBtn">تحميل آخر نسخة منشورة</button>
-        <button class="btn btn--danger" type="button" id="forgetCfg">حذف المفتاح من هذا الجهاز</button>
-      </div>
-    </section>
-    <section class="box"><h2>نسخة احتياطية</h2><p class="help">تنزيل ملف البيانات الحالي لرفعه يدوياً على GitHub إذا احتجتِ ذلك.</p>
-      <button class="btn btn--ghost" type="button" id="downloadBtn">تنزيل data.js</button></section>`;
+    return head("ربط النشر", "تُضبط مرة واحدة على كل جهاز تستخدمينه.") + `
+    <section class="panel"><h2>مفتاح النشر</h2><p class="hint">المفتاح يسمح لهذه اللوحة بتحديث موقعك. يُحفظ في هذا المتصفح فقط، فلا تربطي اللوحة على جهاز عام.</p>
+      <div class="grid"><label class="f f--wide">المفتاح<input id="cToken" type="password" dir="ltr" autocomplete="off" value="${esc(c.token)}" placeholder="github_pat_..."><small>لا تعرفين كيف تنشئينه؟ الخطوة الأولى في <a href="#guide" data-go="guide">دليل الاستخدام</a> تشرح ذلك.</small></label></div>
+      <div class="actions"><button class="btn btn--main" type="button" id="saveCfg">حفظ واختبار الربط</button>${c.token ? `<button class="btn btn--danger" type="button" id="forget">حذف المفتاح من هذا الجهاز</button>` : ""}</div></section>
+    ${group("إعدادات متقدمة", `<div class="grid grid--3"><label class="f">اسم الحساب<input id="cOwner" dir="ltr" value="${esc(c.owner)}"></label><label class="f">اسم المستودع<input id="cRepo" dir="ltr" value="${esc(c.repo)}"></label><label class="f">الفرع<input id="cBranch" dir="ltr" value="${esc(c.branch)}"></label></div>
+      <div class="actions"><button class="btn" type="button" id="download">تنزيل نسخة احتياطية من المحتوى</button></div>`)}`;
   };
 
-  /* ---------- tabs ---------- */
-  let tab = "overview";
-  const tFilter = { q: "", track: "" };
-  function applyFilter() {
-    $$(".row[data-name]").forEach((r) => r.classList.toggle("is-filtered", !!((tFilter.track && r.dataset.track !== tFilter.track) || (tFilter.q && !r.dataset.name.includes(tFilter.q.toLowerCase())))));
+  V.guide = () => head("دليل الاستخدام", "كل ما تحتاجينه لإدارة موقعك. القاعدة دائماً: عدّلي، عايني، ثم انشري.", `<button class="btn" type="button" id="printGuide">طباعة الدليل</button>`) + `
+    <ol class="guide">
+      <li><h2>اربطي اللوحة بحسابك (مرة واحدة)</h2><p>تحتاجين مفتاحاً من GitHub ليعمل زر النشر.</p><ol>
+        <li>سجّلي الدخول إلى GitHub بحسابك <bdi>zeinjoukhadar</bdi>، ثم افتحي <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة إنشاء المفتاح</a>.</li>
+        <li>في <bdi>Token name</bdi> اكتبي أي اسم، مثل <bdi>website</bdi>. وفي <bdi>Expiration</bdi> اختاري مدة طويلة.</li>
+        <li>في <bdi>Repository access</bdi> اختاري <bdi>Only select repositories</bdi>، ثم مستودع الموقع.</li>
+        <li>في <bdi>Permissions</bdi> أضيفي <bdi>Contents</bdi> واجعليها <bdi>Read and write</bdi>.</li>
+        <li>اضغطي <bdi>Generate token</bdi>، وانسخي المفتاح، والصقيه في صفحة «ربط النشر».</li></ol><button class="btn" type="button" data-go="settings">فتح ربط النشر</button></li>
+      <li><h2>غيّري سعر تدريب أو موعده</h2><ol><li>من «التدريبات» اضغطي «تعديل» بجانب التدريب.</li><li>غيّري السعر أو التاريخ، ثم اضغطي «تم».</li></ol><button class="btn" type="button" data-go="trainings">فتح التدريبات</button></li>
+      <li><h2>افتحي التسجيل أو اقفليه</h2><p>من قائمة «حالة التسجيل» بجانب كل تدريب:</p><ul>
+        <li><b>التسجيل مفتوح:</b> أضيفي تاريخ البداية وعدد المقاعد المتبقية، فيظهر في «التدريبات القادمة».</li>
+        <li><b>التسجيل مقفل:</b> يبقى التدريب ظاهراً ولا يستقبل طلبات.</li><li><b>قريباً:</b> يستطيع الزائر تسجيل اهتمامه فقط.</li></ul>
+        <p style="margin-top:8px">كلما حُجز مقعد، حدّثي «المقاعد المتبقية» بنفسك ثم انشري.</p></li>
+      <li><h2>أضيفي تدريباً جديداً</h2><ol><li>من «التدريبات» اضغطي «إضافة تدريب» واملئي الاسم والسعر والنصوص.</li><li>يكون التدريب مخفياً في البداية. عندما يجهز، أزيلي علامة «إخفاء التدريب من الموقع» من «خيارات».</li></ol></li>
+      <li><h2>أضيفي رأي متدرب</h2><ol><li>انسخي «رابط طلب الرأي» وأرسليه للمتدرب.</li><li>يصلك رأيه على واتساب. إذا وافق على النشر، اضغطي «إضافة رأي» وانسخيه.</li></ol><button class="btn" type="button" data-go="proof">فتح الآراء</button></li>
+      <li><h2>عايني ثم انشري</h2><ol><li>اضغطي «معاينة» في الأعلى لتري الموقع بتعديلاتك على الجوال والكمبيوتر.</li><li>اضغطي «نشر التعديلات». يظهر التحديث للجميع خلال دقيقتين تقريباً.</li></ol><p style="margin-top:8px">تعديلاتك محفوظة على جهازك حتى لو أغلقتِ الصفحة، لكنها لا تظهر للزوار قبل النشر.</p></li>
+    </ol>
+    <div style="height:16px"></div>
+    <section class="panel"><h2 style="margin-bottom:14px">أسئلة سريعة</h2><dl class="qa">
+      <dt>نشرت ولم يتغير الموقع؟</dt><dd>انتظري دقيقتين ثم حدّثي صفحة الموقع.</dd>
+      <dt>ظهرت رسالة أن المفتاح غير صالح؟</dt><dd>انتهت مدته. أنشئي مفتاحاً جديداً كما في الخطوة الأولى.</dd>
+      <dt>أخطأت في تعديل؟</dt><dd>قبل النشر اضغطي «تجاهل التعديلات» لتعودي إلى آخر نسخة منشورة.</dd>
+      <dt>كيف أغيّر النصوص الإنجليزية؟</dt><dd>هذه اللوحة تعدّل العربية فقط. النصوص الإنجليزية في ملف data-en.js ويعدّلها من يدير الموقع تقنياً. الأسعار والمواعيد والحالات مشتركة بين اللغتين.</dd></dl></section>`;
+
+  /* ---------- navigation ---------- */
+  const I = { home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', trainings: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M9 10v9"/>', consulting: '<path d="M4 5h16v11H11l-4 4v-4H4z"/>', texts: '<path d="M5 6h14M5 11h14M5 16h8"/>', proof: '<path d="M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.600 9z"/>', contact: '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M4 8l8 5 8-5"/>', guide: '<path d="M12 6c-2-1.500-5-1.500-8-1v13c3-.5 6-.5 8 1 2-1.500 5-1.500 8-1V5c-3-.5-6-.5-8 1zM12 6v13"/>', settings: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>' };
+  const TABS = [["home", "الرئيسية"], ["trainings", "التدريبات"], ["consulting", "الاستشارات والمؤسسات"], ["texts", "نصوص الموقع"], ["proof", "الآراء والأرقام"], ["contact", "التواصل والطلبات"], null, ["guide", "دليل الاستخدام"], ["settings", "ربط النشر"]];
+  let tab = V[location.hash.slice(1)] ? location.hash.slice(1) : "home";
+  function render(keep) {
+    const y = scrollY, opened = keep ? $$("#view details").map((d) => d.open) : null;
+    $("#side").innerHTML = TABS.map((t) => (t ? `<button type="button" data-go="${t[0]}" ${t[0] === tab ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true">${I[t[0]]}</svg>${t[1]}</button>` : "<hr>")).join("");
+    const side = $("#side"), on = $("[aria-current]", side);
+    if (on && side.scrollWidth > side.clientWidth) side.scrollLeft += on.getBoundingClientRect().left + on.offsetWidth / 2 - innerWidth / 2;
+    $("#view").innerHTML = V[tab]();
+    if (opened) $$("#view details").forEach((d, i) => { if (opened[i] != null) d.open = opened[i]; });
+    refreshState();
+    scrollTo(0, keep ? y : 0);
   }
-  function render() { $("#view").innerHTML = V[tab](); if (tab === "trainings") applyFilter(); }
+  function go(t) { tab = t; history.replaceState(null, "", "#" + t); say(""); render(); }
+
+  /* ---------- actions ---------- */
   document.addEventListener("input", (e) => {
-    if (e.target.id === "tSearch") { tFilter.q = e.target.value.trim(); applyFilter(); }
-    if (e.target.id === "tTrack") { tFilter.track = e.target.value; applyFilter(); }
+    if (e.target.id === "q") { filter.q = e.target.value.trim().toLowerCase(); $("#rows").innerHTML = rows(); }
+    if (e.target.id === "ft") { filter.track = e.target.value; $("#rows").innerHTML = rows(); }
   });
-  $(".side").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-tab]"); if (!b) return;
-    tab = b.dataset.tab; $$(".side [data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-    render(); scrollTo({ top: 0 });
-  });
-
-  /* ---------- list actions ---------- */
   document.addEventListener("click", (e) => {
-    const t = e.target;
-    if (t.closest("[data-toggle]")) { const r = t.closest(".row"); r.classList.toggle("open"); t.textContent = r.classList.contains("open") ? "إخفاء النصوص" : "تعديل النصوص"; }
-    if (t.closest("[data-add-training]")) {
-      S.trainings.push({ id: "training-" + Date.now(), track: S.tracks[0].id, ar: "تدريب جديد", en: "New Training", about: "", audience: "", topics: [], outcomes: [], req: "", hours: 3, sessions: 1, group: 15, private: 45, status: "soon", date: null });
-      markDirty(); render(); const rows = $$(".row"); const last = rows.at(-1); last.classList.add("open"); last.scrollIntoView({ behavior: "smooth" });
-    }
-    const dt = t.closest("[data-del-training]");
-    if (dt) { const i = +dt.dataset.delTraining; if (confirm(`حذف «${S.trainings[i].ar}» نهائياً؟ يمكنك بدلاً من ذلك إخفاؤه.`)) { S.trainings.splice(i, 1); markDirty(); render(); } }
-    if (t.closest("[data-add-faq]")) { S.faq.push(["سؤال جديد", ""]); markDirty(); render(); }
-    const df = t.closest("[data-del-faq]"); if (df) { S.faq.splice(+df.dataset.delFaq, 1); markDirty(); render(); }
-    if (t.closest("[data-add-tst]")) { S.testimonials.push({ name: "", training: "", text: "", rating: null }); markDirty(); render(); }
-    const dts = t.closest("[data-del-tst]"); if (dts) { S.testimonials.splice(+dts.dataset.delTst, 1); markDirty(); render(); }
-
-    const cp = t.closest("[data-copy]"); if (cp) copy(cp.dataset.copy);
-    const lk = t.closest("[data-lock]");
-    if (lk) { const tr = S.trainings[+lk.dataset.lock]; tr.locked = !tr.locked; markDirty(); render(); toast(tr.locked ? `أُقفل التسجيل في «${tr.ar}»` : `فُتح التسجيل في «${tr.ar}»`); }
-    const la = t.closest("[data-lock-all]");
-    if (la) { const v = la.dataset.lockAll === "1"; S.trainings.forEach((x) => (x.locked = v)); markDirty(); render(); toast(v ? "أُقفل التسجيل في كل التدريبات" : "فُتح التسجيل في كل التدريبات"); }
-    const mv = t.closest("[data-move]");
-    if (mv) { const i = +mv.dataset.move, j = i + +mv.dataset.dir; [S.trainings[i], S.trainings[j]] = [S.trainings[j], S.trainings[i]]; markDirty(); render(); }
-    const dp = t.closest("[data-dup]");
-    if (dp) { const i = +dp.dataset.dup; const c2 = clone(S.trainings[i]); c2.id = c2.id + "-" + Date.now().toString(36); c2.ar += " (نسخة)"; c2.hidden = true; S.trainings.splice(i + 1, 0, c2); markDirty(); render(); toast("تمت إضافة نسخة مخفية تحت التدريب"); }
-    if (t.id === "restoreDraft") { try { S = JSON.parse(localStorage.getItem("zjAdminDraft")); S.texts = S.texts || {}; dirty = true; $("#dirty").classList.add("on"); render(); toast("تم استرجاع التعديلات"); } catch {} }
-    if (t.id === "dropDraft") { clearDraft(); render(); }
-    if (t.id === "saveCfg") { saveCfg(); say("تم حفظ الإعدادات على هذا الجهاز.", "ok"); }
-    if (t.id === "forgetCfg") { const c = cfg(); delete c.token; localStorage.setItem("zjAdmin", JSON.stringify(c)); render(); say("حُذف المفتاح من هذا الجهاز.", "ok"); }
-    if (t.id === "testCfg") { saveCfg(); testConnection(); }
-    if (t.id === "pullBtn") { saveCfg(); pull(); }
-    if (t.id === "downloadBtn") download();
+    const hit = (s) => e.target.closest(s); let b;
+    if ((b = hit("[data-go]"))) { e.preventDefault(); go(b.dataset.go); }
+    else if ((b = hit("[data-copy]"))) copy(b.dataset.copy);
+    else if ((b = hit("[data-edit]"))) openDrawer(+b.dataset.edit);
+    else if (hit("[data-close-drawer]")) $("#drawer").close();
+    else if ((b = hit("[data-lockall]"))) { const v = b.dataset.lockall === "1"; S.trainings.forEach((t) => { t.locked = v; }); touched(); render(true); toast(v ? "قُفل التسجيل في كل التدريبات" : "أُلغي القفل عن كل التدريبات"); }
+    else if ((b = hit("[data-move]"))) { const j = cur + +b.dataset.move; [S.trainings[cur], S.trainings[j]] = [S.trainings[j], S.trainings[cur]]; touched(); cur = j; $("#drawerBody").innerHTML = drawerHTML(j); toast("تغيّر الترتيب"); }
+    else if (hit("[data-dup]")) { const c = clone(S.trainings[cur]); c.id = "training-" + Date.now().toString(36); c.ar += " (نسخة)"; c.hidden = true; S.trainings.splice(cur + 1, 0, c); touched(); openDrawer(cur + 1); toast("هذه نسخة مخفية من التدريب"); }
+    else if ((b = hit("[data-add]"))) {
+      if (b.dataset.add === "training") { filter.q = filter.track = ""; S.trainings.push({ id: "training-" + Date.now().toString(36), track: S.tracks[0].id, ar: "تدريب جديد", en: "New training", about: "", audience: "", topics: [], outcomes: [], req: "", hours: 3, sessions: 1, group: 0, private: 0, status: "soon", date: null, hidden: true }); touched(); openDrawer(S.trainings.length - 1); return; }
+      if (b.dataset.add === "faq") S.faq.push(["", ""]);
+      if (b.dataset.add === "tst") S.testimonials.push({ name: "", training: "", text: "", rating: null });
+      touched(); render(true);
+    } else if ((b = hit("[data-del]"))) {
+      const k = b.dataset.del, i = +b.dataset.i;
+      if (k === "training") { if (confirm(`حذف «${S.trainings[cur].ar}»؟ يمكنك إخفاؤه بدلاً من حذفه.`)) { S.trainings.splice(cur, 1); touched(); $("#drawer").close(); toast("حُذف التدريب"); } return; }
+      if (!confirm(k === "faq" ? "حذف هذا السؤال؟" : "حذف هذا الرأي؟")) return;
+      (k === "faq" ? S.faq : S.testimonials).splice(i, 1); touched(); render(true);
+    } else if (hit("#restoreOld")) { S = normalize(pendingDraft); say(""); touched(); render(); toast("استرجعتِ تعديلاتك"); }
+    else if (hit("#dropOld")) { store.del(DRAFT); store.del("zjAdminDraft"); say(""); }
+    else if (hit("#printGuide")) print();
+    else if (hit("#saveCfg")) saveAndTest();
+    else if (hit("#forget")) { const c = store.get(CFG) || {}; delete c.token; store.set(CFG, c); render(); toast("حُذف المفتاح من هذا الجهاز"); }
+    else if (hit("#download")) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([fileText()], { type: "text/javascript" })); a.download = "data.js"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
   });
-  function saveCfg() {
-    const c = { owner: $("#cOwner").value.trim(), repo: $("#cRepo").value.trim(), branch: $("#cBranch").value.trim() || "main", token: $("#cToken").value.trim() };
-    localStorage.setItem("zjAdmin", JSON.stringify(c));
-  }
+  $("#discardBtn").addEventListener("click", () => { if (!confirm("تجاهل كل التعديلات غير المنشورة؟")) return; S = JSON.parse(base); store.del(DRAFT); render(); toast("عدتِ إلى آخر نسخة منشورة"); });
 
-  /* ---------- validation ---------- */
-  function validate() {
-    const bad = [];
-    S.trainings.forEach((t) => {
-      if (!t.ar || !t.ar.trim()) bad.push("تدريب بدون اسم");
-      ["group", "private", "hours", "sessions"].forEach((k) => { if (!(Number(t[k]) >= 0)) bad.push(`«${t.ar}»: قيمة غير صحيحة`); });
-      if (t.status === "open" && !t.date) bad.push(`«${t.ar}»: حالة «التسجيل مفتوح» تحتاج تاريخ بداية`);
+  /* ---------- preview ---------- */
+  const pv = $("#pv"); let mode = "phone";
+  function fitPreview() {
+    const [w, h] = mode === "phone" ? [390, 844] : [1440, 900], st = $(".pv__stage"), f = $("#pvFrame");
+    const k = Math.min(1, (st.clientHeight - 24) / h, (st.clientWidth - 24) / w);
+    f.style.cssText = `width:${w}px;height:${h}px;transform:scale(${k})`;
+    $(".pv__shell").style.cssText = `width:${w * k}px;height:${h * k}px`;
+    $$("[data-pv]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.pv === mode)));
+  }
+  $("#previewBtn").addEventListener("click", () => { store.set("zjDraft", cleaned()); pv.showModal(); fitPreview(); $("#pvFrame").src = "index.html?preview=1&embed=1&lang=ar"; });
+  $$("[data-pv]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.pv; fitPreview(); }));
+  $("[data-close-pv]").addEventListener("click", () => pv.close());
+  pv.addEventListener("close", () => { $("#pvFrame").src = "about:blank"; });
+  addEventListener("resize", () => { if (pv.open) fitPreview(); });
+
+  /* ---------- checks before publishing ---------- */
+  function cleaned() {
+    const s = clone(S), c = s.contact;
+    if (c.whatsapp) { let n = String(c.whatsapp).replace(/\D/g, "").replace(/^00/, ""); if (/^09\d{8}$/.test(n)) n = "963" + n.slice(1); c.whatsapp = n || null; }
+    if (c.instagram) c.instagram = String(c.instagram).replace(/^.*instagram\.com\//, "").replace(/[@/\s]/g, "") || null;
+    if (c.linkedin && !/^https?:\/\//.test(c.linkedin)) c.linkedin = "https://" + c.linkedin;
+    s.testimonials = s.testimonials.filter((t) => t.name || t.text);
+    s.faq = s.faq.filter((q) => q[0] || q[1]);
+    return s;
+  }
+  function problems(s) {
+    const out = [];
+    s.trainings.filter((t) => !t.hidden).forEach((t) => {
+      const n = t.ar && t.ar.trim();
+      if (!n) { out.push("يوجد تدريب بدون اسم."); return; }
+      if (!t.hours || !t.sessions) out.push(`«${n}»: اكتبي عدد الساعات والجلسات.`);
+      if (!Z.value(t, "group", s).n || !Z.value(t, "private", s).n) out.push(`«${n}»: اكتبي سعر المقعد وسعر التدريب الخاص.`);
+      if (stateOf(t) === "open" && !t.date) out.push(`«${n}»: التسجيل مفتوح، فاختاري تاريخ البداية.`);
+      if (t.seatsLeft != null && t.seatsLeft > (t.seatsTotal || 20)) out.push(`«${n}»: المقاعد المتبقية أكثر من المقاعد كلها.`);
     });
-    return [...new Set(bad)];
+    s.testimonials.forEach((t) => { if (!t.name || !t.text) out.push("يوجد رأي ينقصه الاسم أو النص."); });
+    return [...new Set(out)].map(esc);
   }
 
-  /* ---------- file text ---------- */
-  function fileText() {
-    const stamp = new Date().toLocaleString("ar-SY-u-nu-latn");
-    return `/* =====================================================================\n   محتوى الموقع — يُعدَّل من لوحة التحكم admin.html\n   آخر تحديث: ${stamp}\n   ===================================================================== */\n\nwindow.SITE = ${JSON.stringify(S, null, 2)};\n`;
-  }
-  const toB64 = (str) => { const bytes = new TextEncoder().encode(str); let bin = ""; bytes.forEach((b) => (bin += String.fromCharCode(b))); return btoa(bin); };
-  const fromB64 = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), (ch) => ch.charCodeAt(0)));
-
-  /* ---------- GitHub ---------- */
-  const PATH = "assets/js/data.js";
-  function gh() {
+  /* ---------- publishing ---------- */
+  const fileText = () => `/* محتوى الموقع. يُعدَّل من لوحة التحكم admin.html */\nwindow.SITE = ${JSON.stringify(cleaned(), null, 2)};\n`;
+  const toB64 = (str) => { let bin = ""; new TextEncoder().encode(str).forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin); };
+  const fromB64 = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+  const api = () => {
     const c = cfg();
-    if (!c.owner || !c.repo || !c.token) return null;
-    return { c, url: `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${PATH}`,
-      headers: { Authorization: `Bearer ${c.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } };
-  }
-  const ghError = (status) => status === 401 ? "المفتاح غير صحيح أو منتهي الصلاحية."
-    : status === 403 ? "المفتاح لا يملك صلاحية الكتابة. فعّلي Contents: Read and write."
-    : status === 404 ? "لم يُعثر على المستودع أو الملف. تأكدي من اسم الحساب والمستودع والفرع."
-    : status === 409 ? "تغيّر الملف على GitHub أثناء التعديل. اضغطي «نشر» مرة أخرى."
-    : `خطأ من GitHub (رمز ${status}).`;
+    return { branch: c.branch, repo: `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`, headers: { Authorization: `Bearer ${c.token}`, Accept: "application/vnd.github+json" } };
+  };
+  const why = (s) => ({ 401: "المفتاح غير صالح أو انتهت مدته. أنشئي مفتاحاً جديداً من الخطوة الأولى في الدليل.", 403: "المفتاح لا يملك صلاحية الكتابة. اجعلي Contents على Read and write.", 404: "لم نجد مستودع الموقع. تأكدي أن المفتاح يشمل هذا المستودع، ومن اسم الحساب والمستودع في «إعدادات متقدمة».", 409: "تغيّر الموقع أثناء النشر. اضغطي «نشر التعديلات» مرة أخرى." }[s] || (typeof s === "number" ? `لم يقبل GitHub الطلب (رمز ${s}). حاولي بعد قليل.` : "لا يوجد اتصال بـ GitHub. تأكدي من الإنترنت وحاولي مرة أخرى."));
+  const readLive = async (g) => {
+    const r = await fetch(`${g.repo}/contents/assets/js/data.js?ref=${encodeURIComponent(g.branch)}`, { headers: g.headers, cache: "no-store" });
+    if (!r.ok) throw r.status;
+    return r.json();
+  };
 
-  async function testConnection() {
-    const g = gh(); if (!g) return say("أكملي اسم الحساب والمستودع والمفتاح أولاً.", "bad");
-    say("جارٍ الاختبار…");
-    try {
-      const r = await fetch(`${g.url}?ref=${encodeURIComponent(g.c.branch)}`, { headers: g.headers });
-      if (r.ok) say("الاتصال يعمل. يمكنك النشر الآن.", "ok"); else say(ghError(r.status), "bad");
-    } catch { say("تعذّر الوصول إلى GitHub. تحققي من الاتصال بالإنترنت.", "bad"); }
-  }
-
-  async function pull() {
-    const g = gh(); if (!g) return say("أكملي إعدادات GitHub أولاً.", "bad");
-    if (dirty && !confirm("سيتم استبدال التعديلات غير المنشورة بآخر نسخة منشورة. متابعة؟")) return;
-    try {
-      const r = await fetch(`${g.url}?ref=${encodeURIComponent(g.c.branch)}&t=${Date.now()}`, { headers: g.headers });
-      if (!r.ok) return say(ghError(r.status), "bad");
-      const text = fromB64((await r.json()).content);
-      const prev = window.SITE; new Function(text)(); S = clone(window.SITE); window.SITE = prev; S.texts = S.texts || {};
-      dirty = false; $("#dirty").classList.remove("on"); render(); say("تم تحميل آخر نسخة منشورة.", "ok");
-    } catch { say("تعذّر قراءة الملف من GitHub.", "bad"); }
+  async function saveAndTest() {
+    const v = (id) => $(id).value.trim();
+    store.set(CFG, { owner: v("#cOwner"), repo: v("#cRepo"), branch: v("#cBranch") || "main", token: v("#cToken") });
+    if (!cfg().token) return say("الصقي المفتاح أولاً.", "bad");
+    const b = $("#saveCfg"); b.disabled = true; b.textContent = "جارٍ الاختبار…";
+    try { await readLive(api()); render(); say("تم الربط. يمكنك النشر من هذا الجهاز الآن.", "ok"); }
+    catch (s) { render(); say(why(s), "bad"); }
   }
 
   async function publish() {
-    const problems = validate();
-    if (problems.length) return say("صحّحي ما يلي قبل النشر:<br>• " + problems.map(esc).join("<br>• "), "bad");
-    const g = gh();
-    if (!g) { tab = "settings"; $$(".side [data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.tab === "settings"))); render(); return say("اربطي لوحة التحكم بحساب GitHub أولاً (مرة واحدة فقط).", "info"); }
+    const next = cleaned(), bad = problems(next);
+    if (bad.length) return say(`أكملي ما يلي ثم انشري:<ul>${bad.map((x) => `<li>${x}</li>`).join("")}</ul>`, "bad");
+    if (!cfg().token) { go("settings"); return say("اربطي اللوحة أولاً، ثم اضغطي «نشر التعديلات». تعديلاتك محفوظة."); }
     const btn = $("#publishBtn"); btn.disabled = true; btn.textContent = "جارٍ النشر…";
     try {
-      const cur = await fetch(`${g.url}?ref=${encodeURIComponent(g.c.branch)}&t=${Date.now()}`, { headers: g.headers });
-      if (!cur.ok && cur.status !== 404) throw cur.status;
-      const sha = cur.ok ? (await cur.json()).sha : undefined;
-      const r = await fetch(g.url, { method: "PUT", headers: { ...g.headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ message: "تحديث المحتوى من لوحة التحكم", content: toB64(fileText()), branch: g.c.branch, sha }) });
+      const g = api(), live = await readLive(g), box = {};
+      try { new Function("window", fromB64(live.content))(box); } catch { /* unreadable file: publishing repairs it */ }
+      if (box.SITE && JSON.stringify(box.SITE) !== liveRaw && !confirm("نُشرت نسخة أحدث من الموقع من جهاز آخر أو قبل قليل. إذا تابعتِ ستحلّ نسختك مكانها. متابعة النشر؟")) return;
+      const r = await fetch(`${g.repo}/contents/assets/js/data.js`, { method: "PUT", headers: { ...g.headers, "Content-Type": "application/json" }, body: JSON.stringify({ message: "تحديث المحتوى من لوحة التحكم", content: toB64(fileText()), branch: g.branch, sha: live.sha }) });
       if (!r.ok) throw r.status;
-      dirty = false; $("#dirty").classList.remove("on"); clearDraft(); window.SITE = clone(S);
-      say("تم النشر بنجاح. يظهر التحديث على الموقع خلال دقيقة إلى دقيقتين، ثم حدّثي صفحة الموقع.", "ok");
-    } catch (status) {
-      say(typeof status === "number" ? ghError(status) : "تعذّر الوصول إلى GitHub. تحققي من الاتصال بالإنترنت.", "bad");
-    } finally { btn.disabled = false; btn.textContent = "نشر التحديث على الموقع"; }
+      liveRaw = JSON.stringify(next); S = normalize(next); base = JSON.stringify(S);
+      clearTimeout(saveT); store.del(DRAFT); store.del("zjAdminDraft"); render(true);
+      say("نُشرت التعديلات. تظهر على الموقع خلال دقيقتين تقريباً.", "ok");
+    } catch (s) { say(why(s), "bad"); }
+    finally { btn.textContent = "نشر التعديلات"; refreshState(); }
   }
-
-  function download() {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([fileText()], { type: "text/javascript" }));
-    a.download = "data.js"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }
-
   $("#publishBtn").addEventListener("click", publish);
-  $("#previewBtn").addEventListener("click", () => {
-    try { localStorage.setItem("zjDraft", JSON.stringify(S)); } catch {}
-    window.open("index.html?preview=1", "_blank");
-  });
 
+  /* ---------- start: bring back unpublished edits ---------- */
+  let pendingDraft = null;
+  const d = store.get(DRAFT), old = store.get("zjAdminDraft");
+  if (d && d.data && d.base === liveRaw) S = normalize(d.data);
+  else if ((d && d.data) || (old && old.trainings)) pendingDraft = (d && d.data) || old;
   render();
+  if (pendingDraft && JSON.stringify(normalize(pendingDraft)) !== base) say(`لديكِ تعديلات قديمة لم تُنشر، وقد تغيّر الموقع بعدها.<br><button class="btn" type="button" id="restoreOld">استرجاعها</button> <button class="btn" type="button" id="dropOld">حذفها</button>`);
 })();

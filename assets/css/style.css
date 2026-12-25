@@ -1101,3 +1101,162 @@ html.is-en body{letter-spacing:0}
 @media (max-width:640px){
   html.is-en .hero__actions .btn{flex:1 1 100%}
 }
+
+/* =========================================================
+   HERO TEXT: calmer scale, clear hierarchy (desktop)
+   ========================================================= */
+@media (min-width:961px){
+  .hero__text{gap:0;padding-inline:0;max-width:640px}
+  .hero__role{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;margin:0 0 20px;padding:7px 14px;border-radius:999px;background:#EAF1FF;color:#0B4FD1;font-size:13px;letter-spacing:0;font-weight:600}
+  .hero__role::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--blue)}
+  .hero__title{font-size:clamp(38px,3.9vw,74px)!important;line-height:1.24;letter-spacing:-.01em}
+  .hero__lead{font-size:clamp(16px,1.12vw,20px)!important;line-height:1.85;max-width:46ch;margin-top:18px}
+  .hero__facts{gap:0;margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
+  .hero__facts li{padding-inline:26px;border-inline-start:1px solid var(--line);gap:4px}
+  .hero__facts li:first-child{padding-inline-start:0;border:0}
+  .hero__facts b{font-size:clamp(26px,1.9vw,38px)!important;color:var(--navy)}
+  .hero__facts span{font-size:clamp(13px,.8vw,15px)!important}
+  .hero__actions{margin-top:30px}
+  .hero__actions .btn{min-width:170px}
+  .hero__name{font-size:clamp(26px,2.3vw,44px)!important;line-height:1.05}
+}
+@media (min-width:1500px){.hero__text{max-width:720px}}
+html.is-en .hero__role{align-self:flex-start}
+
+/* =========================================================
+   PHONE PREVIEW
+   ========================================================= */
+.nav__phone{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer;transition:background .2s,border-color .2s}
+.nav__phone:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.5)}
+.nav__phone svg{width:22px;height:22px}
+.nav__links ~ .nav__phone{margin-inline-start:8px}
+@media (max-width:960px){.nav__phone{display:none}}
+html.is-embed .nav__phone{display:none}
+.dev{border:0;padding:0;margin:0;width:100vw;height:100vh;max-width:none;max-height:none;background:rgba(2,10,36,.86);color:#fff}
+.dev::backdrop{background:transparent}
+.dev[open]{display:flex;flex-direction:column;animation:sheetIn .3s var(--ease)}
+.dev__bar{display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 20px;position:relative}
+.dev__sizes{display:inline-flex;padding:4px;gap:4px;border-radius:999px;background:rgba(255,255,255,.1)}
+.dev__sizes button{border:0;background:transparent;color:rgba(255,255,255,.8);min-height:38px;padding:0 16px;border-radius:999px;cursor:pointer;font-weight:600;font-size:14px}
+.dev__sizes button[aria-pressed="true"]{background:#fff;color:var(--navy)}
+.dev__x{position:absolute;inset-inline-end:20px;top:12px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:26px;line-height:1;cursor:pointer}
+.dev__x:hover{background:rgba(255,255,255,.24)}
+.dev__stage{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+.dev__shell{--w:390px;--h:844px;--k:1;width:calc((var(--w) + 24px) * var(--k));height:calc((var(--h) + 24px) * var(--k))}
+.dev__screen{width:calc(var(--w) + 24px);height:calc(var(--h) + 24px);padding:12px;border-radius:54px;background:#0B0F1C;box-shadow:0 40px 100px -20px rgba(0,0,0,.7),inset 0 0 0 2px #2B3550;transform:scale(var(--k));transform-origin:top left;position:relative}
+html[dir="rtl"] .dev__screen{transform-origin:top right}
+.dev__shell[data-kind="tablet"] .dev__screen{border-radius:36px}
+.dev__screen iframe{width:var(--w);height:var(--h);border:0;border-radius:42px;background:#000;display:block}
+.dev__shell[data-kind="tablet"] iframe{border-radius:24px}
+.dev__shell:not([data-kind="tablet"]) .dev__screen::after{content:"";position:absolute;top:22px;left:50%;transform:translateX(-50%);width:96px;height:26px;border-radius:20px;background:#0B0F1C}
+
+/* =========================================================
+   PHONES, second pass: compact cards and sections
+   ========================================================= */
+@media (max-width:640px){
+  body{font-size:14.5px;line-height:1.7}
+  .h2{font-size:clamp(21px,5.8vw,26px)!important}
+  .upcoming,.programs,.formats,.why,.about,.consulting,.corporate,.gallery,.testimonials,.faq,.contact{padding:42px 0!important}
+  .tracks__pin{padding:42px 0 36px!important}
+  .sec-head{margin-bottom:16px}
+  .lead{font-size:14.5px;line-height:1.75}
+  .btn{min-height:44px;font-size:14px}
+
+  .hero__frame{--split:min(50svh,400px)}
+  .hero__lead{font-size:14px!important;line-height:1.75}
+  .hero__facts b{font-size:20px!important}
+  .hero__facts span{font-size:11.5px}
+
+  /* catalog cards: small thumbnail beside the title */
+  .grid-cards,.up-grid{gap:12px!important}
+  .card{display:grid!important;grid-template-columns:60px minmax(0,1fr);column-gap:12px;row-gap:4px;padding:14px!important;border-radius:16px;align-items:start}
+  .card__cover{grid-row:1 / span 2;width:60px;height:60px;margin:0!important;border-radius:12px}
+  .card__cover .cover g{transform:translate(200px,60px)}
+  .card__top{grid-column:2;gap:6px}
+  .card__track{font-size:11.5px}
+  .card__title{grid-column:2;font-size:16px!important;line-height:1.4}
+  .card__en{display:none}
+  .card__about{grid-column:1 / -1;font-size:13.5px!important;line-height:1.65;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card__meta{grid-column:1 / -1;gap:6px;margin-top:4px}
+  .card__meta span{font-size:11.5px;padding:3px 8px}
+  .card__meta svg{width:13px;height:13px}
+  .seats{grid-column:1 / -1;font-size:12px}
+  .card__bottom{grid-column:1 / -1;padding-top:10px;margin-top:4px}
+  .price{font-size:20px!important}
+  .price--syp{font-size:17px!important}
+  .price small{font-size:11.5px}
+  .card__more{min-height:36px;font-size:12.5px;padding:0 13px}
+
+  /* tracks: no long chip lists */
+  .track{flex-basis:72vw!important;padding:18px!important}
+  .track__list{display:none}
+  .track__ar{font-size:17.5px!important}
+  .track__text{font-size:13.5px!important;margin-top:8px}
+  .track__foot{margin-top:auto;padding-top:14px}
+  .track__count b{font-size:26px}
+  .track__shape{width:130px;top:-40px;inset-inline-end:-40px}
+
+  /* why: two columns of short points */
+  .why__list{grid-template-columns:1fr 1fr!important;border-radius:18px}
+  .why__list li{padding:14px!important;gap:8px;align-content:start}
+  .why__list svg{width:28px;height:28px}
+  .why__list b{font-size:14px;line-height:1.4}
+  .why__list p{font-size:12.5px;line-height:1.6}
+
+  /* packages */
+  .packages{gap:12px}
+  .pkg{padding:18px!important;gap:10px}
+  .pkg__name{font-size:22px}
+  .pkg__price{font-size:30px!important}
+  .pkg__sessions{font-size:12.5px}
+  .pkg ul{gap:6px;font-size:13.5px}
+  .pkg li::before{flex-basis:16px;height:16px;margin-top:3px}
+
+  .about__portrait{aspect-ratio:16/9}
+  .about__copy > p{font-size:14px}
+  .about__vm{gap:10px}
+  .about__vm p{font-size:13.5px}
+  .steps li{font-size:14px;padding:8px 0}
+  .insta__copy{padding:18px!important;gap:10px}
+  .insta__copy b{font-size:18px}
+  .insta__art{min-height:120px}
+  .qa button{font-size:14.5px;padding:14px 0}
+  .qa button i{flex-basis:30px;height:30px}
+  .contact__links a{padding:10px 12px}
+  .contact__links img,.contact__links svg{width:24px;height:24px;flex-basis:24px}
+  .booking__tabs button{min-height:42px}
+  .f{font-size:13px}
+  .empty{padding:18px;gap:12px}
+  .empty p{font-size:14.5px}
+  .empty__pulse{width:46px;height:46px}
+  .fab{width:46px;height:46px}
+  .quizcta .h2{font-size:20px!important}
+  .manifesto__text{font-size:17px!important}
+  .marquee__group{font-size:38px}
+  .footer{padding-top:36px}
+  .footer__big{font-size:28px!important}
+}
+
+/* preview frame: status strip above the page, no scrollbar inside */
+html.is-embed{scrollbar-width:none}
+html.is-embed::-webkit-scrollbar{display:none}
+.dev{background:rgba(2,10,36,.95)}
+.dev__shell:not([data-kind="tablet"]) .dev__screen{padding-top:46px;height:calc(var(--h) + 24px)}
+.dev__shell:not([data-kind="tablet"]) .dev__screen::after{top:12px}
+.dev__shell:not([data-kind="tablet"]) iframe{height:calc(var(--h) - 34px);border-radius:14px 14px 42px 42px}
+@media (max-width:960px) and (orientation:portrait){
+  .hero,.hero__frame{min-height:0!important}
+}
+/* phones: the card carries the essentials, the full description is in the details */
+@media (max-width:640px){.card__about{display:none}.up-grid .card__about{display:none}}
+/* phones: filters in two rows (the wide price table stays on larger screens) */
+@media (max-width:640px){
+  .filters{gap:10px;margin-bottom:16px}
+  .filters__row{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)!important;gap:8px}
+  .filters__row > *{grid-column:auto!important}
+  .filters__row > .field--search{order:1}
+  .filters__row > .field--select{order:2}
+  .filters__row > .seg{order:3;grid-column:1 / -1!important}
+  .filters__row > .seg:has([data-view]){display:none}
+  .field input{padding:0 14px}
+}
